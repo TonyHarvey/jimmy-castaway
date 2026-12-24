@@ -36,6 +36,7 @@ Jimmy wants to be left alone. The world has other ideas. Leave your PC for a few
 - **The light follows your clock:** sun, sunset, moonlight and campfire each fall on the island, the people and the boats
 - **Seasons:** in December the palm gets fairy lights and Jimmy gets a Santa hat
 - **Topical extras:** small monthly packs of new jokes that download by themselves
+- **Sound if you want it:** waves, gulls, a crackling campfire and a lot of mumbling. It is off until you switch it on, and keeps quiet hours
 - **Kind to your screen:** the picture is always slowly moving and softens after 15 minutes, to protect OLED displays
 - **Runs on modest PCs:** no graphics card needed
 
@@ -68,7 +69,7 @@ Get the download for your computer from [itch.io](https://retrotonez.itch.io/jim
 
 <img src="docs/media/settings.png" alt="The settings window: a list of scenes, each with a tick box and a Play button, beside a live picture of the island">
 
-Switch any scene off or play it on demand. Choose the pace, time of day, season and picture quality, or put your own headlines on the news airship.
+Switch any scene off or play it on demand. Choose the pace, time of day, season, sound and picture quality, or put your own headlines on the news airship.
 
 - **Windows:** press **Settings** in the Windows Screen Saver box
 - **Linux:** open "Jimmy Castaway settings" from your apps
@@ -84,6 +85,7 @@ These keys also work while Jimmy is running:
 | <kbd>E</kbd> | Special event |
 | <kbd>T</kbd> | Time-lapse |
 | <kbd>F</kbd> | Fireworks |
+| <kbd>M</kbd> | Sound on or off (browser only) |
 
 ## How it's made
 
@@ -133,7 +135,9 @@ Use `GOARCH=arm64` for Arm laptops.
 - `xmas.js`: Jimmy in his Santa hat, loaded in December only
 - `act-*.js`: in-between poses and glances, loaded once the scene is up and never on the light setting
 
-Anything missing falls back to simple built-in drawings.
+`sound.js` sits in the same folder but isn't built: it is written by hand, and works out every sound in code. Copy it to `windows/assets` and `linux/assets` too. A scene plays a sound with `snd` in one of its steps, and mumbles its speech bubbles once its id is in `VOICED` in `jimmy-castaway.html`.
+
+Any picture that is missing falls back to a simple built-in drawing.
 
 </details>
 

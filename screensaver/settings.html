@@ -72,7 +72,7 @@ dt{font-weight:600}dd{margin:0}
 <h1>Jimmy Castaway settings</h1>
 <div id="bar"><div id="tabs" role="tablist"></div><span id="saved" role="status"></span><button id="full" type="button">Preview</button></div>
 <main><nav id="nav" aria-label="Sections"></nav><section id="panel" role="tabpanel" tabindex="-1"></section>
-<aside id="side"><div id="live"><iframe id="game" title="Live picture of the screensaver" tabindex="-1"></iframe></div><p class="note" id="cap">Changes show here straight away.</p></aside></main>
+<aside id="side"><div id="live"><iframe id="game" allow="autoplay" title="Live picture of the screensaver" tabindex="-1"></iframe></div><p class="note" id="cap">Changes show here straight away.</p></aside></main>
 <script>
 {
 /* ============================================================
@@ -86,7 +86,7 @@ const HOST=Object.assign({os:'browser',page:'jimmy-castaway.html'},window.JIMMY_
 const WIN=HOST.os=='windows',LIN=HOST.os=='linux',APP=WIN||LIN;
 const DEFAULTS={pace:'normal',off:[],packs:true,story:true,storyRepeat:true,storyJump:null,time:'real',seasons:true,quality:'auto',hdr:true,drift:true,dim:true,dimAfter:15,blank:false,blankAfter:45,sleep:false,
  title:true,clock:false,clockPos:'br',clock24:true,clockDate:true,clockSize:'m',blimp:true,headlines:[],ownOnly:false,
- screens:'main',battery:true};
+ soundIsland:false,soundScenes:false,soundVol:60,soundQuiet:true,soundFrom:22,soundTo:8,screens:'main',battery:true};
 const LINUX={startOn:true,startAfter:5,lock:false,notify:false};
 const fresh=()=>JSON.parse(JSON.stringify(Object.assign({},DEFAULTS,LIN?LINUX:{})));
 let S=fresh(),stored=window.JIMMY_SETTINGS;
@@ -159,11 +159,18 @@ Settings:[
 ['Time and season',()=>[radios('Time of day on the island','time',[['real','Follow my clock','Morning, evening and night arrive when yours do.'],['day','Always daytime'],['dusk','Always sunset'],['night','Always night']]),check('Seasonal touches','seasons',{note:'The Santa hat and fairy lights in December, pumpkins in October, New Year fireworks.'})]],
 ...(WIN?[['Screens',()=>[radios('If you have more than one screen','screens',[['main','Jimmy on the main screen, the others black'],['all','A separate Jimmy on every screen','Each island does its own thing. This works the computer harder.'],['one','Jimmy on the main screen, leave the others alone']]),HOST.monitors?note(HOST.monitors==1?'One screen is connected now.':HOST.monitors+' screens are connected now.'):null]]]:[]),
 ['Picture',()=>[radios('Quality','quality',[['auto','Best for this computer','Up to 4K, and steps down by itself if the computer struggles.'],['light','Light','A smaller picture without the extra lighting, for older or quieter computers.']]),check('Brighter highlights on HDR screens','hdr',{note:'The sun, fire and fireworks glow brighter than white. No effect on ordinary screens.'})]],
+['Sound',()=>{const any=S.soundIsland||S.soundScenes,off=!any,hour=(k,l)=>el('select',{ariaLabel:l,disabled:off||!S.soundQuiet,onchange(){S[k]=+this.value;save()}},...Array.from({length:24},(_,h)=>el('option',{value:h,selected:S[k]==h},String(h).padStart(2,'0')+':00')));
+ const vol=el('input',{type:'range',id:'vol',min:0,max:100,step:5,value:S.soundVol,disabled:off,oninput(){S.soundVol=+vol.value;save()}});
+ return[el('p',{},'Jimmy is silent unless you switch these on.'),check('Sounds of the island','soundIsland',{redraw:1,note:'Waves, gulls, the campfire, rain and thunder.'}),
+ check('Sounds in the scenes','soundScenes',{redraw:1,note:'Mumbling and silly noises. Five scenes have them so far: The skinny jab, Nessie, Fireworks, The radio, and chapter 5 of the story.'}),
+ el('div',{className:'row'+(off?' off':'')},el('label',{htmlFor:'vol'},'Volume '),vol),
+ check('Quiet hours','soundQuiet',{disabled:off,redraw:1,num:el('span',{},' from ',hour('soundFrom','Quiet from'),' to ',hour('soundTo','Quiet until')),note:'No sound at all between these times. The small picture here ignores them, so you can still try things out.'}),
+ btn('Play a scene with sound',()=>{live({jimmyPlay:'radio'});$('cap').textContent='Playing: The radio'+(S.soundScenes?'':' (scene sounds are off)')})]}],
 ['Screen care',()=>[el('p',{},'These protect OLED screens from burn-in. Leave them on if you have one.'),check('Keep the picture slowly moving','drift'),check('Dim the picture after','dim',{redraw:1,num:number('','dimAfter','minutes',{inline:1,max:240,disabled:!S.dim,label:'Minutes until the picture dims'})})]],
 ['Updates',()=>[check('Download new scenes and headlines each month','packs',{note:'Jimmy looks for a new pack when you are online.'})]],
 ...(LIN?[['Notifications',()=>[check('Let Jimmy announce new notifications','notify',{note:'A gull brings him a letter. He only ever says the name of the app, never the message.'})]]]:[]),
 ['About',()=>{const r=btn('Put everything back to normal',()=>{if(!r.sure){r.sure=1;r.textContent='Press again to reset all settings';setTimeout(()=>{r.sure=0;r.textContent='Put everything back to normal'},4000);return}S=fresh();save();draw()});
- return[el('p',{},'A castaway, his crab, one palm tree and '+(Object.keys(INFO).length||'over 150')+' scenes.'),el('h3',{},'Keys while Jimmy is running'),el('dl',{},...[['N','Next scene'],['S','Next chapter of the story'],['R','Story from the start'],['E','A special event'],['T','Time-lapse'],['F','Fireworks']].flatMap(([k,t])=>[el('dt',{},k),el('dd',{},t)])),r]}]
+ return[el('p',{},'A castaway, his crab, one palm tree and '+(Object.keys(INFO).length||'over 150')+' scenes.'),el('h3',{},'Keys while Jimmy is running'),el('dl',{},...[['N','Next scene'],['S','Next chapter of the story'],['R','Story from the start'],['E','A special event'],['T','Time-lapse'],['F','Fireworks'],...(APP?[]:[['M','Sound on or off']])].flatMap(([k,t])=>[el('dt',{},k),el('dd',{},t)])),r]}]
 ],
 Scenes:null,
 Text:[
@@ -189,6 +196,8 @@ function draw(top){if(top)$('cap').textContent='Changes show here straight away.
 $('full').onclick=()=>{if(WIN)window.jimmyPreview().then(e=>e&&status(e,true));else $('live').requestFullscreen().catch(()=>status('This browser will not go full screen here',true))};
 addEventListener('message',e=>{if(e.source!==$('game').contentWindow||!e.data||!Array.isArray(e.data.jimmyScenes))return;
  for(const k in INFO)delete INFO[k];for(const g of e.data.jimmyScenes)INFO[g.id]=g;CHAPTERS=e.data.chapters||[];live({jimmySettings:S});if(tab=='Scenes'||tab=='Settings')draw()});
+// the small picture goes quiet while another window, such as the full-screen preview, is in front
+const hush=()=>setTimeout(()=>live({jimmyMute:!document.hasFocus()}),50);addEventListener('blur',hush);addEventListener('focus',hush);
 $('game').src=HOST.page+'?preview';
 draw();
 }

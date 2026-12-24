@@ -14,11 +14,17 @@ canvas{display:block;width:100vw;height:100vh;cursor:pointer}
 body.hide canvas{cursor:none}
 #hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);font:18px 'Patrick Hand',system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.4);padding:8px 18px;border-radius:22px;transition:opacity .8s;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 #hint.off{opacity:0}
+#snd{position:fixed;right:18px;bottom:18px;font:18px 'Patrick Hand',system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.4);border:0;padding:8px 18px;border-radius:22px;cursor:pointer;transition:opacity .8s}
+#snd:hover{background:rgba(0,0,0,.6)}
+#snd:focus-visible{outline:3px solid #ffd23a}
+body.hide #snd:not(:focus-visible){opacity:0;pointer-events:none}
+@media(max-width:760px){#snd{bottom:64px}}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="Animated cartoon of Jimmy, a castaway on a tiny island"></canvas>
 <div id="hint">Click for full screen · N next scene · S next chapter · T time-lapse</div>
+<button id="snd" type="button" hidden>Sound off</button>
 <script>
 {
 /* ============================================================
@@ -26,7 +32,7 @@ body.hide canvas{cursor:none}
    One file, no dependencies. Edit HEADLINES to change what the
    news blimp says. Keys: N next scene, S next story chapter,
    R story from the start,
-   E special event, T time-lapse, F fireworks.
+   E special event, T time-lapse, F fireworks, M sound (browser only).
    ============================================================ */
 const HEADLINES=[
  "HOSEPIPE BAN EXTENDED TO THE SEA",
@@ -52,13 +58,14 @@ const HEADLINES=[
    With ?preview the page is the small picture inside settings.html: it takes settings live and never touches saved progress. */
 const PREVIEW=/[?&]preview\b/.test(location.search);
 const CFG={pace:'normal',off:[],packs:true,story:true,storyRepeat:true,storyJump:null,time:'real',seasons:true,quality:'auto',hdr:true,
- drift:true,dim:true,dimAfter:15,blank:false,blankAfter:45,sleep:false,title:true,clock:false,clockPos:'br',clock24:true,clockDate:true,clockSize:'m',blimp:true,headlines:[],ownOnly:false};
+ drift:true,dim:true,dimAfter:15,blank:false,blankAfter:45,sleep:false,title:true,clock:false,clockPos:'br',clock24:true,clockDate:true,clockSize:'m',blimp:true,headlines:[],ownOnly:false,
+ soundIsland:false,soundScenes:false,soundVol:60,soundQuiet:true,soundFrom:22,soundTo:8};
 let OFF=new Set();
 function setCfg(j){if(!j||typeof j!='object')return;
  const one=(k,a)=>{if(a.includes(j[k]))CFG[k]=j[k]},num=(k,a,b)=>{const v=+j[k];if(j[k]!=null&&isFinite(v))CFG[k]=Math.min(b,Math.max(a,v))};
  for(const k in CFG)if(typeof CFG[k]=='boolean'&&typeof j[k]=='boolean')CFG[k]=j[k];
  one('pace',['nonstop','busy','normal','calm']);one('time',['real','day','dusk','night']);one('quality',['auto','light']);one('clockPos',['tl','tr','bl','br']);one('clockSize',['s','m','l']);
- num('dimAfter',1,240);num('blankAfter',1,600);
+ num('soundVol',0,100);num('soundFrom',0,23);num('soundTo',0,23);num('dimAfter',1,240);num('blankAfter',1,600);
  if(Array.isArray(j.off)){CFG.off=j.off.filter(x=>typeof x=='string');OFF=new Set(CFG.off)}
  if(Array.isArray(j.headlines))CFG.headlines=j.headlines.filter(x=>typeof x=='string'&&x.trim()).slice(0,50).map(x=>x.trim().slice(0,90).toUpperCase());
  if(j.storyJump&&j.storyJump.at)CFG.storyJump={n:Math.min(11,Math.max(0,j.storyJump.n|0)),at:String(j.storyJump.at)}}
@@ -953,6 +960,7 @@ const GX=id=>({wait:.01,start(){const i=GUESTS.findIndex(q=>q.id==id);if(i>=0)GU
    {v:kind,a:[x,y],b:[x,y],d:sec,id,stay,arc,arcs,sc,txt,s:"visitor says"} visitor
    {vm:id,b:[x,y],d} move visitor | {vx:id} remove | {vs:id,s:"text"} visitor speaks
    {fx:"rain|snow|rainbow|lightning|meteors|fireworks|eclipse|aurora|flare",d}
+   {snd:"name"} or {snd:"name@1.5,other@2"} sounds, after that many seconds (assets/sound.js has the names); hush:1 for a line nobody mumbles
    {crab:x} {sign:"TEXT"} {sand:"TEXT"} {tally:1} {fl:[item,vx,vy]} {wait:sec}
 ------------------------------------------------- */
 const RARITY={c:10,u:4,r:1.3,l:.35};
@@ -1172,12 +1180,12 @@ gagF('fatfish','u','day',()=>{const grow=(a,b)=>(p)=>{J.fat=a+(b-a)*p};return[{w
  S_('slump',3,"Is it me, or is the island getting smaller?",{h:0}),S_('jacks',3,'Couch to 5K! One... two...'),S_('lie',3.5,'...diet starts tomorrow.'),
  {p:'sit',d:3,s:'Tomorrow-ish.',f:grow(1,0)}]});
 // the skinny jab: thin by lunchtime, round by teatime
-gagF('jab','u','day',()=>{const to=(a,b)=>p=>{J.build=Math.round(a+(b-a)*p)},is=b=>({start(){J.build=b}});return[{v:'coolbox',a:[540,22],b:[262,6],d:8,id:'cb',stay:1},{w:225},S_('crouch',2,'Ooh. Post.',{f:1}),{vx:'cb'},
- S_('hold',3.5,'"Nozempic. One jab, once a week."',{h:'pen'}),S_('hold',2.6,'So Monday to Sunday, then.'),{w:40},S_('hold',2.4,'Ow. Ow. Oh, is that it?',{f:1,h:'pen',...is('jab')}),
- S_('stand',2.2,'',{h:0,f:to(2,5)}),S_('admire',3,'I have a WAIST!',is('slim')),S_('hold',3,'Fish? I could not possibly.',{h:'fish'}),{v:'yacht',a:[560,-46],b:[-560,-46],d:16},S_('pose',3.2,'Take your time, ladies.',{h:0}),S_('dance',4,'Hello, cheekbones!'),{w:-30},
- S_('hold',2.4,'Time for a top-up.',{f:1,h:'pen'}),S_('hold',2.8,'Click. Click click. ...Empty.'),S_('lookup',2.4,'That was not thunder.',{h:0,start(){P.shake=.5}}),DO(()=>{P.shake=0}),S_('hold',2.4,'Just the one fish.',{h:'fish'}),
- S_('stand',1.8,'Oh no.',{h:0,f:to(5,0)}),S_('hold',2.4,'And a coconut.',{h:'coconut',...is('round')}),S_('hold',2.4,'And the sandwich.',{h:'sandwich'}),S_('slump',3,'There is a national shortage of me being thin.',{h:0}),
- DO(()=>{crab.thin=1;crab.pen=1}),{crab:-150},S_('lie',4,'Worth it.'),{crab:190},S_('stand',2.5,'PINCH! Give that back!',{f:1}),DO(()=>{crab.thin=0;crab.pen=0}),S_('stand',1.4,'',{f:to(0,2)}),DO(()=>{J.build=null})]});
+gagF('jab','u','day',()=>{const to=(a,b)=>p=>{J.build=Math.round(a+(b-a)*p)},is=b=>({start(){J.build=b}});return[{v:'coolbox',a:[540,22],b:[262,6],d:8,id:'cb',stay:1},{w:225},S_('crouch',2,'Ooh. Post.',{f:1,snd:'thud@1.4'}),{vx:'cb'},
+ S_('hold',3.5,'"Nozempic. One jab, once a week."',{h:'pen'}),S_('hold',2.6,'So Monday to Sunday, then.'),{w:40},S_('hold',2.4,'Ow. Ow. Oh, is that it?',{f:1,h:'pen',snd:'click,jab@.15',...is('jab')}),
+ S_('stand',2.2,'',{h:0,f:to(2,5),snd:'slim@.1'}),S_('admire',3,'I have a WAIST!',{snd:'ting',...is('slim')}),S_('hold',3,'Fish? I could not possibly.',{h:'fish'}),{v:'yacht',a:[560,-46],b:[-560,-46],d:16},S_('pose',3.2,'Take your time, ladies.',{h:0}),S_('dance',4,'Hello, cheekbones!',{snd:'strut'}),{w:-30},
+ S_('hold',2.4,'Time for a top-up.',{f:1,h:'pen'}),S_('hold',2.8,'Click. Click click. ...Empty.',{snd:'click@.15,click@.75,click@1',hush:1}),S_('lookup',2.4,'That was not thunder.',{h:0,snd:'rumble',start(){P.shake=.5}}),DO(()=>{P.shake=0}),S_('hold',2.4,'Just the one fish.',{h:'fish',snd:'chomp@1.4'}),
+ S_('stand',1.8,'Oh no.',{h:0,f:to(5,0),snd:'grow'}),S_('hold',2.4,'And a coconut.',{h:'coconut',snd:'gulp@1.4',...is('round')}),S_('hold',2.4,'And the sandwich.',{h:'sandwich',snd:'chomp@1.3'}),S_('slump',3.6,'There is a national shortage of me being thin.',{h:0,snd:'sad@2.1'}),
+ DO(()=>{crab.thin=1;crab.pen=1}),{crab:-150,snd:'claws@.3,claws@1.3,claws@2.4'},S_('lie',4,'Worth it.'),{crab:190},S_('stand',2.5,'PINCH! Give that back!',{f:1}),DO(()=>{crab.thin=0;crab.pen=0}),S_('stand',1.4,'',{f:to(0,2)}),DO(()=>{J.build=null})]});
 /* ---- common ---- */
 gag('whale','c','day',[{w:200},{v:'whale',a:[560,-34],b:[-560,-34],d:22},S_('lookout',3,'Morning, Gerald.',{f:1}),S_('wave',3),S_('stand',4)]);
 gag('dolphins','c','day',[{w:-210},{v:'dolphin',a:[-560,26],b:[560,26],d:9,arc:30,arcs:5},{v:'dolphin',a:[-620,30],b:[500,30],d:9,arc:26,arcs:5},S_('lookout',2,'Ooh!',{f:-1}),S_('clap',3,'Show-offs. I used to have abs too.'),S_('stand',3)]);
@@ -1223,7 +1231,7 @@ gag('mirror','c','day',[{w:50},S_('read',4,'Is that a grey hair?',{f:1,h:'mirror
 gag('safety','c','day',[{w:0},S_('point',2,'Exits are here...',{f:1}),S_('point',2,'...here...',{f:-1}),S_('cross',2.5,'...and the sea.')]);
 gag('weather','c','day',[{w:-20},S_('point',3,"Bright spells, with a chance of regret.",{f:1}),S_('point',3,'Back to you in the studio. There is no studio.'),S_('bow',1.5)]);
 gag('echo','c','day',[{w:-210},S_('wave',2,'HELLO?',{f:-1}),S_('stand',2.5,'...'),S_('slump',2,'Even the echo left me on read.')]);
-gag('radio','c','day',[{w:90},S_('crouch',4,'Coconut radio...',{f:1}),S_('phone',3,'Kshhhh-BWEEEE-dingdingding... connected!',{h:'radio'}),S_('slump',2,'...Mum has picked up the phone downstairs.',{h:0})]);
+gag('radio','c','day',[{w:90},S_('crouch',4,'Coconut radio...',{f:1,snd:'clonk@1.5,clonk@2.8'}),S_('phone',3.4,'Kshhhh-BWEEEE-dingdingding... connected!',{h:'radio',snd:'modem@.1',hush:1}),S_('slump',2.6,'...Mum has picked up the phone downstairs.',{h:0,snd:'hangup'})]);
 gag('clouds','c','day',[{w:0},S_('lie',6,'That one looks like my pension.'),S_('lie',3,'...it is drifting away too.')]);
 gag('airguitar','c','any',[{w:30},S_('juggle',4,'*epic guitar solo*',{f:1}),S_('bow',2,'Thank you, Pinch!')]);
 gag('joke','c','any',[{w:0},{crab:40},S_('point',3,'Why did the crab never share? Shellfish.',{f:1}),S_('stand',2.5,'...'),{crab:-200},S_('slump',2,'I will be here all week. And all year.')]);
@@ -1300,7 +1308,7 @@ gag('sandcar','u','day',[{w:140},S_('crouch',5,'Midlife crisis. Cheaper than a P
 gag('getup','c','any',[{w:0},{p:'sit',d:2,f:1},S_('stand',2,'Hnnnngh. Oof.'),S_('cross',2,'Every time.')]);
 gag('gym','c','day',[{w:0},S_('squat',2,'One...',{f:1}),S_('lie',3,'Paid for the whole year. Went once.')]);
 /* ---- legendary ---- */
-gag('nessie','l','day',[{w:150},{v:'nessie',a:[430,-36],b:[330,-36],d:16,nobob:1,sc:1.5},S_('lookout',2.5,'...',{f:1}),S_('startled',.8,'!!!'),S_('phone',3,'Camera, camera, CAMERA!',{h:'phone'}),S_('read',3,'...it is blurry.'),S_('slump',3,'Nobody will EVER believe this.',{h:0})]);
+gag('nessie','l','day',[{w:150},{v:'nessie',a:[430,-36],b:[330,-36],d:16,nobob:1,sc:1.5,snd:'splash,surface@.2,pipes@.6'},S_('lookout',2.5,'...',{f:1}),S_('startled',.8,'!!!',{snd:'sting'}),S_('phone',3,'Camera, camera, CAMERA!',{h:'phone',snd:'shutter@1.7,shutter@2.1,shutter@2.4'}),S_('read',3,'...it is blurry.',{snd:'wah@1.2'}),S_('slump',3,'Nobody will EVER believe this.',{h:0})]);
 gag('nessiewave','l','dusk',[{w:200},{v:'nessie',a:[-430,-36],b:[-330,-36],d:14,nobob:1,sc:1.5},S_('lookout',3,'',{f:-1}),S_('wave',3,'Evening, Nessie!'),S_('stand',4,'Long way from home, isn\'t she?')]);
 gag('armada','l','day',[...Array.from({length:12},(_,i)=>({v:'duck',a:[600+i*40,-40+((i*13)%30)],b:[-600+i*40,-40+((i*13)%30)],d:28})),{w:200},S_('lookout',5,'',{f:1}),S_('facepalm',4,"I'm not cleaning that up.")]);
 gag('breach','l','day',[{w:200},{v:'whale',a:[420,10],b:[300,10],d:3,arc:90,front:1,nobob:1},S_('startled',1,'GERALD!',{f:1}),{fx:'splash'},S_('slump',3,'...I am soaked.')]);
@@ -1308,7 +1316,7 @@ gag('aurora','l','night',[{fx:'aurora',d:22},{w:0},S_('lie',6,"That's... not rig
 gag('fullrescue','l','day',[{v:'rowboat',a:[560,24],b:[290,14],d:8,id:'rb',stay:1,ease:1},{w:236,run:1},S_('wave',2,'FINALLY!',{f:1}),{vs:'rb',s:'Sorry, full!'},S_('stand',2),{vm:'rb',b:[600,24],d:9},S_('slump',4,'Home sweet home.')]);
 gag('fireworks','l','night',[{fx:'fireworks',d:10},{w:0},S_('lookup',6,'For me?!'),S_('wave',4,'Thank you, whoever you are!')]);
 
-let Q=[],cur=null,last='',RECENT=[];
+let Q=[],cur=null,last='',RECENT=[],SCENE=''; // SCENE: which scene is playing
 /* ---------- running story: "Great Jimmy" ----------
    Twelve chapters, one per real day. Progress is kept in localStorage, so a chapter is only
    counted once it has played to the end. Script, characters and props: see STORY.md.
@@ -1335,7 +1343,7 @@ function storyDue(){
  if(STORY.n>=12&&daysSince(STORY.day)>=STORY.rest){STORY.n=0;STORY.run++;saveStory();return 1}
  if(STORY.n<12&&STORY.day!=today())return STORY.n+1;
  return CFG.storyRepeat&&STORY.n&&STORY.day==today()&&T>STORY.replay?STORY.n:0}
-function storySteps(k){const c=CHAPTERS[k-1];STORY.on=k;return[
+function storySteps(k){const c=CHAPTERS[k-1];STORY.on=k;SCENE='chapter'+k;return[
  {p:'stand',d:6.5,start(){P.card={t:T,d:6.5,top:'Chapter '+k,title:c.t,sub:c.r}},f(p,t){if(t>.9&&!this.set){this.set=1;P.st=storyState(k-1);P.sign=P.st.sign;J.x=clearOf(c.x,FIRE-32,FIRE+32);J.f=1;crab.x=c.cx||150;crab.tx=crab.x;crab.wait=3}},end(){P.card=null}},
  ...c.s(),{wait:.01,start(){storyDone(k)}},...(c.z?c.z():[]),{p:'stand',d:1}]}
 const DO=f=>({wait:.01,start:f});
@@ -1382,12 +1390,12 @@ const CHAPTERS=[
 {t:'The General Election',r:'Great Jimmy has left. Nobody wrote down what happens next.',x:-40,s:()=>[
  {v:'ballot',a:[24,gy(24)],b:[24,gy(24)],d:1,id:'bx',stay:1,nobob:1,sc:1},
  S_('point',3.5,'Vote Jimmy! Strong and stable. Ish.',{f:1}),{crab:70},S_('cross',3.5,'My opponent only ever goes sideways.'),
- {w:-4},S_('carve',3,'One for me...',{f:1}),{crab:44},S_('stand',3,'Your go. The pencil is on a string.'),S_('lookup',3,'Dum de dum...',{f:-1}),
- S_('read',4,'"I, the Returning Officer, hereby declare..."',{h:'paper',f:1}),S_('read',3.5,'"Jimmy, one. Pinch, two."'),S_('startled',1,'TWO?!',{h:0}),
- S_('scratch',3.5,'Fine. I voted tactically.'),SET({pm:true}),S_('bow',3,'Congratulations, Prime Minister.'),
+ {w:-4},S_('carve',3,'One for me...',{f:1,snd:'pencil@.5'}),{crab:44,snd:'claws@.2,claws@1'},S_('stand',3,'Your go. The pencil is on a string.'),S_('lookup',3,'Dum de dum...',{f:-1,snd:'pencil@1.1'}),
+ S_('read',4,'"I, the Returning Officer, hereby declare..."',{h:'paper',f:1,snd:'roll'}),S_('read',3.5,'"Jimmy, one. Pinch, two."'),S_('startled',1,'TWO?!',{h:0,snd:'sting'}),
+ S_('scratch',3.5,'Fine. I voted tactically.'),SET({pm:true}),S_('bow',4.2,'Congratulations, Prime Minister.',{snd:'fanfare@1.4,claws@3.4'}),
  {vx:'bx',wait:.01},{crab:-90},S_('stand',2,'',{f:-1}),{crab:120},S_('cross',3.5,'Give it a week. He will be blaming the last lot.',{f:1}),
- {w:-44},S_('crouch',2,'',{f:-1}),SET({lettuce:1}),S_('admire',3.5,'Let us see if he outlasts the lettuce.'),
- S_('write',4,'"Rule one. Only the Prime Minister may sign things."',{h:'paper',f:1}),S_('sit',3,'He was very firm about it.',{h:0})]},
+ {w:-44},S_('crouch',2,'',{f:-1}),SET({lettuce:1}),{snd:'pop',wait:.01},S_('admire',3.5,'Let us see if he outlasts the lettuce.'),
+ S_('write',4,'"Rule one. Only the Prime Minister may sign things."',{h:'paper',f:1,snd:'pencil@1.5'}),S_('sit',3,'He was very firm about it.',{h:0})]},
 {t:'The Queue',r:'Prime Minister Pinch is in office. So is a lettuce.',x:172,cx:60,s:()=>[
  S_('crouch',3.5,'We have left. So now we need a queue.',{f:1}),DO(()=>{P.st.bar=true;P.armHold=true}),S_('admire',2.5,'Oh, that is LOVELY.'),
  BOAT('sb'),S_('lookout',4,'Hi-vis at two o\'clock.'),{wait:3},...LAND('brenda',264),GS('brenda','I have come to take the island down.',3),
@@ -1525,7 +1533,7 @@ const SPECIALS=[
  S_('point',2.5,'That way. Go easy.',{f:1}),{vs:'hms',s:'WE HAVE BAKED.'},{wait:2.6},{vm:'hms',b:[1550,-40],d:17},S_('wave',3,''),{wait:12},
  {v:'trawler',a:[620,-24],b:[-700,-24],d:19,id:'tr',sc:1.15},{v:'trawler',a:[740,-32],b:[-580,-32],d:19,id:'tr2',sc:.95},{wait:4},{vs:'tr',s:'THEY GAVE US TEA!'},{wait:2.8},S_('stand',2.5,'So you surrendered?',{f:-1}),{vs:'tr',s:'THERE WAS SHORTBREAD.'},{wait:3},{vs:'tr2',s:'BEST BARBECUE EVER!'},{wait:3},S_('cross',3,'Nobody ever gives ME shortbread.'),{wait:2}]}
 ];
-function eventSteps(e){P.event=true;if(e.quick)return[...e.s(),{p:'stand',d:1}];return[
+function eventSteps(e){P.event=true;SCENE='';if(e.quick)return[...e.s(),{p:'stand',d:1}];return[
  {p:'stand',d:6.5,start(){P.card={t:T,d:6.5,top:'Meanwhile, next door...',title:e.t,sub:e.r}},f(p,t){if(t>.9&&!this.set){this.set=1;J.x=clearOf(e.x,FIRE-32,FIRE+32);J.f=1;crab.x=e.cx||60;crab.tx=crab.x;crab.wait=3}},end(){P.card=null}},...e.s(),{p:'stand',d:1}]}
 let evN=0,tryN=0;const TRIES=SPECIALS.filter(e=>e.quick);G_.push({id:'ev-fishinvade',r:'u',when:'dayeve',w:3,fn:()=>eventSteps(TRIES[tryN++%TRIES.length])});
 for(const e of SPECIALS)if(!e.quick)G_.push({id:'ev-'+e.id,r:'u',when:'dayeve',w:3,fn:()=>eventSteps(e)});
@@ -1624,6 +1632,7 @@ function quietSteps(N){const L=rnd(...(PACES[CFG.pace]||PACES.normal)),f=Math.ra
  if(k<.8)return[{w:x},{p:'stand',d:L*.5,f},{w:x+rnd(-80,80)},{p:'lookout',d:L*.5,f:-f}];
  return[{w:x},{p:'sit',d:L*.6,f},{p:'stand',d:L*.4,f:-f}]}
 function pick(){
+ SCENE='';
  if(NOTIFYQ.length){reset();return notifySteps(NOTIFYQ.shift())}
  PLAYHOUR=null;hour=hourNow();reset();const N=nightF(hour),per=N>.85?'night':N>.35?'dusk':'day';
  {const k=storyDue();if(k){quiet=false;return storySteps(k)}}
@@ -1638,6 +1647,7 @@ function pick(){
  return gagSteps(G);
 }
 function gagSteps(G){
+ SCENE=G.id;
  if(G.fn)return G.fn();
  const st=JSON.parse(JSON.stringify(G.steps));if(G.pre)G.pre({steps:st});return st.concat([{p:'stand',d:.8}]);
 }
@@ -1657,7 +1667,7 @@ function runStep(dt){
   if(cur.vx)P.vis=P.vis.filter(x=>x.id!=cur.vx);if(cur.vs){const v=P.vis.find(x=>x.id==cur.vs);if(v)P.vb={v,text:String(cur.s2||cur.s||''),until:T+3}}
     if(cur.fx){if(cur.fx=='splash'){for(let i=0;i<5;i++)splash(rnd(150,300),3,1.5);P.wx.rain=T+1.2}else fxStart(cur.fx,cur.d)}
   if(cur.crab!=null){crab.mission=true;crab.flee=false;crab.tx=clearOf(clamp(+cur.crab,-240,240),FIRE-34,FIRE+34);crab.sp=45}
-  if(cur.sign)P.sign=cur.sign=="JIMMY'S"?P.st.sign:String(cur.sign).slice(0,12);if(cur.sand)P.sand={text:String(cur.sand).slice(0,8),x:J.x+30*J.f};if(cur.tally)P.tally++;
+  if(cur.sign)P.sign=cur.sign=="JIMMY'S"?P.st.sign:String(cur.sign).slice(0,12);if(cur.sand)P.sand={text:String(cur.sand).slice(0,8),x:J.x+30*J.f};if(cur.tally)P.tally++;if(cur.snd)SOUND.cue(cur.snd);
   if(cur.fl)fling(cur.fl[0],J.hand.x,J.hand.y,+cur.fl[1]||100,+cur.fl[2]||-150);
   if(cur.wait){cur.pose=/walk|run/.test(J.pose)?'stand':J.pose;cur.d=cur.wait}
   if(cur.walk==null&&!cur.pose){const c=cur;cur=null;c.end&&c.end()}}
@@ -1695,7 +1705,7 @@ function update(dt){
  if(P.blimp){P.blimp.x+=dt*max(24,15*S);if(P.blimp.x>W+((P.blimp.len||300)+150)*max(.6,S)){P.blimp=null;P.bt=rnd(60,120)}}
  if(P.shoot){P.shoot.t+=dt;if(P.shoot.t>1.2)P.shoot=null}else if(nightF(hour)>.8&&Math.random()<dt/40)shoot();
  const nye=(MON==11&&DAY==31&&hour>=23)||(MON==0&&DAY==1&&hour<1);if(nye&&Math.random()<dt*1.2)rocketFW();
- for(const r of P.rk){r.y+=r.vy*dt;if(r.y<r.top){r.dead=true;for(let i=0;i<46;i++){const a=rnd(TAU),v=rnd(40,120)*max(.7,S);P.sp.push({x:r.x,y:r.y,vx:cos(a)*v,vy:sin(a)*v,l:rnd(1.2,2),c:r.c})}}}
+ for(const r of P.rk){r.y+=r.vy*dt;if(r.y<r.top){r.dead=true;SOUND.boom(r);for(let i=0;i<46;i++){const a=rnd(TAU),v=rnd(40,120)*max(.7,S);P.sp.push({x:r.x,y:r.y,vx:cos(a)*v,vy:sin(a)*v,l:rnd(1.2,2),c:r.c})}}}
  P.rk=P.rk.filter(r=>!r.dead);for(const p of P.sp){p.vy+=50*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt}P.sp=P.sp.filter(p=>p.l>0);
  if(J.pose=='uke'&&Math.random()<dt*1.8)P.notes.push({x:J.x+20,y:gy(J.x)-30,t:0,s:pickOne(['♪','♫'])});
  for(const n of P.notes)n.t+=dt;P.notes=P.notes.filter(n=>n.t<2.5);
@@ -1809,11 +1819,47 @@ fn enc(c:vec3f)->vec3f{return select(1.055*pow(c,vec3f(1./2.4))-.055,c*12.92,c<=
   document.body.insertBefore(el,hint);HDR.on=true}catch(e){}HDR.busy=false};
 {const m=window.matchMedia&&matchMedia('(dynamic-range: high)');if(m){const go=HDR.go=()=>m.matches&&CFG.hdr?HDR.start():HDR.on&&HDR.stop();go();m.addEventListener&&m.addEventListener('change',go)}}
 
+/* ---------- sound ----------
+   Off unless somebody asks for it: until then assets/sound.js is not even loaded. This part only listens to the game. It looks
+   at what is on the screen once a frame, plays the "snd" steps, and mumbles whatever is in a speech bubble. */
+const SOUND={ctx:null,s:null,busy:false,mute:false,force:false,next:0,on:false,bub:null,said:new WeakSet(),rk:new WeakSet(),flash:null};
+const VOICED=new Set(['jab','nessie','fireworks','radio','chapter5']); // the scenes that have their own sounds so far
+SOUND.quietNow=()=>{const h=new Date().getHours(),a=CFG.soundFrom,b=CFG.soundTo;return CFG.soundQuiet&&!PREVIEW&&!SOUND.force&&(a<b?h>=a&&h<b:a>b&&(h>=a||h<b))};
+SOUND.wanted=()=>(CFG.soundIsland||CFG.soundScenes)&&CFG.soundVol>0&&!SOUND.mute&&!window.JIMMY_MUTE&&!BLANK&&!document.hidden&&!SOUND.quietNow();
+SOUND.live=()=>SOUND.on&&SOUND.s&&SOUND.ctx.state=='running';
+SOUND.check=()=>{// start, stop or change the level; called now and then, and whenever a setting changes
+ const want=SOUND.wanted(),AC=window.AudioContext;
+ if(want&&!SOUND.s){if(SOUND.busy||!AC)return;SOUND.busy=true;const go=()=>{try{SOUND.ctx=new AC();SOUND.s=window.JIMMY_SOUND(SOUND.ctx);SOUND.ctx.onstatechange=SOUND.label;SOUND.check()}catch(e){SOUND.s=null}};
+  if(window.JIMMY_SOUND)return go();const e=document.createElement('script');e.src=(ART?ART.base:'assets/')+'sound.js';e.onload=go;e.onerror=()=>e.remove();document.head.appendChild(e);return}
+ if(!SOUND.s)return;const c=SOUND.ctx;
+ if(want){SOUND.on=true;clearTimeout(SOUND.off);if(c.state!='running')c.resume().catch(()=>{});SOUND.s.levels({vol:CFG.soundVol/100,amb:CFG.soundIsland?1:0,fx:CFG.soundScenes?1:0})}
+ else if(SOUND.on){SOUND.on=false;SOUND.s.levels({vol:0});SOUND.off=setTimeout(()=>{if(!SOUND.on)c.suspend().catch(()=>{})},1500)}
+ SOUND.label()};
+SOUND.cue=l=>{if(!CFG.soundScenes||!SOUND.live())return;const t=SOUND.ctx.currentTime;for(const q of String(l).split(',')){const[n,d]=q.split('@');SOUND.s.cue(n.trim(),{at:t+min(20,max(0,+d||0))})}};
+SOUND.state=()=>{const g=P.gulls.find(q=>q.x>0&&q.x<W);return{night:nightF(hour),fire:P.fire,rain:max(P.cloud&&P.rain?1:0,clamp(((P.wx.rain||0)-T-1.2)/2)),gulls:g&&nightF(hour)<.6?g.x/W*2-1:null}};
+SOUND.tick=()=>{
+ if(T>SOUND.next||T<SOUND.next-2){SOUND.next=T+.25;SOUND.check();if(SOUND.live()&&CFG.soundIsland)SOUND.s.island(SOUND.state())}
+ const live=SOUND.live(),fx=live&&CFG.soundScenes,at=live?SOUND.ctx.currentTime:0;
+ if(P.flash&&P.flash!=SOUND.flash){SOUND.flash=P.flash;if(live&&CFG.soundIsland)SOUND.s.cue('thunder',{at:at+rnd(.3,1.4),vol:rnd(.5,1),pan:P.flash.x/W-.5})}
+ for(const r of P.rk)if(!SOUND.rk.has(r)){SOUND.rk.add(r);if(fx)SOUND.s.cue('launch',{pan:r.x/W*1.4-.7,rate:rnd(.85,1.2)})}
+ const talk=(who,b,hush)=>{if(!b||SOUND.said.has(b))return;SOUND.said.add(b);if(fx&&!hush&&VOICED.has(SCENE))SOUND.s.speak(who,b.text,{max:b.until-T-.2})};
+ talk('jimmy',J.bub,cur&&cur.hush);for(const g of GUESTS)talk(g.look,g.bub);talk('other',P.vb)};
+SOUND.boom=r=>{if(CFG.soundScenes&&SOUND.live())SOUND.s.cue('burst',{at:SOUND.ctx.currentTime+.15,vol:rnd(.6,1),pan:r.x/W*1.4-.7,rate:rnd(.85,1.15)})};
+// In a plain browser nothing may make a noise before a click, so there is a button. The installed versions use the settings window.
+const SNDBTN=document.getElementById('snd'),WEB=!PREVIEW&&!window.JIMMY_STEAM&&!window.JIMMY_SETTINGS&&!window.jimmyExit&&!(window.chrome&&chrome.webview)&&location.hostname!='127.0.0.1';
+SOUND.label=()=>{if(!WEB)return;const on=!!SOUND.live();SNDBTN.textContent=on?'Sound on':'Sound off';SNDBTN.setAttribute('aria-pressed',on)};
+SOUND.toggle=()=>{const on=!SOUND.live();if(on){if(!CFG.soundIsland&&!CFG.soundScenes)CFG.soundIsland=CFG.soundScenes=true;if(!CFG.soundVol)CFG.soundVol=60}else CFG.soundIsland=CFG.soundScenes=false;
+ SOUND.force=on; // asked for by hand, so quiet hours can wait
+ try{const j=JSON.parse(localStorage.getItem('jimmySettings')||'null')||{};for(const k of['soundIsland','soundScenes','soundVol'])j[k]=CFG[k];localStorage.setItem('jimmySettings',JSON.stringify(j))}catch(e){}SOUND.check()};
+if(WEB){SNDBTN.hidden=false;SOUND.label();SNDBTN.addEventListener('click',SOUND.toggle)}
+document.addEventListener('visibilitychange',()=>SOUND.check());
+for(const k of['pointerup','keydown'])addEventListener(k,e=>{if(e.target!=SNDBTN&&SOUND.on&&SOUND.ctx.state!='running')SOUND.check()});
+
 /* ---------- main loop ---------- */
 let lastNow=0,slow=0,PRE=false;
 // "Blank the screen after": fade to black, then stop drawing altogether until somebody is back
 let BLANK=false;const BLANKFADE=6;
-function goBlank(){BLANK=true;const h=document.getElementById('hdr');if(h)h.style.visibility='hidden';X.setTransform(1,0,0,1,0,0);X.fillStyle='#000';X.fillRect(0,0,cv.width,cv.height);document.body.style.background='#000';hint.classList.add('off');
+function goBlank(){BLANK=true;SOUND.check();const h=document.getElementById('hdr');if(h)h.style.visibility='hidden';X.setTransform(1,0,0,1,0,0);X.fillStyle='#000';X.fillRect(0,0,cv.width,cv.height);document.body.style.background='#000';hint.classList.add('off');
  if(CFG.sleep&&CFG.blank&&!window.JIMMY_BLACK)setTimeout(()=>{if(!BLANK)return;try{if(window.jimmySleep)window.jimmySleep();else if(location.hostname=='127.0.0.1')fetch('/sleep',{method:'POST'}).catch(()=>{})}catch(e){}},10000)}
 function wake(){RESTED=0;if(!BLANK)return;BLANK=false;CARE=0;document.body.style.background='';const h=document.getElementById('hdr');if(h)h.style.visibility='';lastNow=0;requestAnimationFrame(frame)}
 let FAST=CFG.quality!='light'&&(navigator.hardwareConcurrency||4)>2,QUICK=false,QN=0,QS=0;
@@ -1833,7 +1879,7 @@ function frame(now){
  const ec=P.wx.eclipse?clamp(min((P.wx.eclipse-T)/3,(12-(P.wx.eclipse-T))/3))*.85:0;const N=max(nightF(hour),ec),Wm=min(1,warmF(hour)),sk0=sky(hour),sk=ec?[mix(sk0[0],[10,12,30],ec),mix(sk0[1],[40,40,70],ec)]:sk0;
  if(P.gloom>.01){const q=P.gloom*.85*(1-N*.8);sk[0]=mix(sk[0],[50,58,72],q);sk[1]=mix(sk[1],[118,126,136],q)}
  if(SCN)pickScene(hour,max(ec,P.gloom>.01&&N<.9?P.gloom*.55:0));const s3=S3()&&MX;if(!s3&&(SCN&&now-SCT<12000||ARTWAIT)){T-=dt;X.setTransform(1,0,0,1,0,0);X.fillStyle='#05070d';X.fillRect(0,0,cv.width,cv.height);if(!PRE)requestAnimationFrame(frame);return}// stay dark for the moment it takes to load
- update(dt);frameCam(PRE?1/30:dt);
+ update(dt);try{SOUND.tick()}catch(e){}frameCam(PRE?1/30:dt);
  X.setTransform(D,0,0,D,0,0);
  drawSky(X,sk,Wm,N);
  if(N>.05)drawStars(X,N);
@@ -1968,6 +2014,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();
  else if(k=='r'){STORY.n=0;STORY.force=1;cur=null;Q=[];toast('Back to chapter 1',1.2)}
  else if(k=='t'){lapse=!lapse;if(!lapse)hOff=0;toast(lapse?'Time-lapse on: one hour every 3 seconds':'Back to real time',2)}
 
+ else if(k=='m'&&WEB){SOUND.toggle()}
  else if(k=='f'){for(let i=0;i<4;i++)setTimeout(rocketFW,i*350)}});
 if(!PREVIEW&&(window.chrome&&chrome.webview||window.jimmyExit)){let mx=null,my=null;const bye=()=>{try{window.jimmyExit?window.jimmyExit():chrome.webview.postMessage('exit')}catch(e){}};
  addEventListener('mousemove',e=>{if(mx==null||performance.now()<1500){mx=e.screenX;my=e.screenY;return}if(abs(e.screenX-mx)+abs(e.screenY-my)>12)bye()});addEventListener('mousedown',bye);addEventListener('keydown',e=>{if(!/^[enrstf]$/i.test(e.key))bye()});addEventListener('wheel',bye);
@@ -1977,7 +2024,8 @@ if(location.hostname=='127.0.0.1'&&!PREVIEW){setInterval(()=>fetch('/notify').th
 if(PREVIEW&&parent!==window){
  const list=()=>parent.postMessage({jimmyScenes:allGags().filter(g=>!g.ch).map(g=>({id:g.id,r:g.r,when:g.when||'any',m:g.m})),chapters:CHAPTERS.map(c=>c.t)},'*');
  addEventListener('message',e=>{if(e.source!==parent||!e.data)return;const m=e.data;
-  if(m.jimmySettings){const c=CFG.time,q=CFG.quality,b=CFG.blimp,o=CFG.packs;setCfg(m.jimmySettings);if(c!=CFG.time)PLAYHOUR=null;if(q!=CFG.quality){maxD=CFG.quality=='light'?1:3;FX=CFG.quality!='light';resize()}if(b&&!CFG.blimp)P.blimp=null;if(o!=CFG.packs)list();P.st=storyState(CFG.story?STORY.n:0);if(STORYSIGNS.includes(P.sign))P.sign=P.st.sign;xmasArt();HDR.go&&HDR.go()}
+  if(m.jimmySettings){const c=CFG.time,q=CFG.quality,b=CFG.blimp,o=CFG.packs;setCfg(m.jimmySettings);if(c!=CFG.time)PLAYHOUR=null;if(q!=CFG.quality){maxD=CFG.quality=='light'?1:3;FX=CFG.quality!='light';resize()}if(b&&!CFG.blimp)P.blimp=null;if(o!=CFG.packs)list();P.st=storyState(CFG.story?STORY.n:0);if(STORYSIGNS.includes(P.sign))P.sign=P.st.sign;xmasArt();HDR.go&&HDR.go();SOUND.check()}
+  if('jimmyMute'in m){SOUND.mute=!!m.jimmyMute;SOUND.check()}
   if(m.jimmyPlay){const G=allGags().find(g=>g.id==m.jimmyPlay);if(G){const w=G.when||'any',N=nightF((PLAYHOUR=null,hourNow())),per=N>.85?'night':N>.35?'dusk':'day';
     if(!(w=='any'||w==per||w=='eve'&&per!='day'||w=='dayeve'&&per!='night'))PLAYHOUR=w=='night'?23.4:w=='dusk'||w=='eve'?19.6:13;hour=hourNow();cur=null;reset();quiet=false;Q=gagSteps(G)}}
   if(m.jimmyShow=='blimp'){const t=CFG.headlines.length?pickOne(CFG.headlines):headline();P.blimp={x:W*.8,y:HZ*.2,text:t};if(nightF(hourNow())>=.6)PLAYHOUR=13}

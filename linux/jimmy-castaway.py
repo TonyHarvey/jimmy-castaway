@@ -141,6 +141,11 @@ def browser_cmd(url, profile, window=False):
             return [b, "--window-size=1120,780" if window else "--kiosk", "--app=" + url, "--user-data-dir=" + profile, "--no-first-run",
                     "--noerrdialogs", "--disable-infobars", "--disable-session-crashed-bubble", "--autoplay-policy=no-user-gesture-required"]
     if shutil.which("firefox"):
+        # let the page play sound without a click; it only does if the settings say so
+        try:
+            with open(os.path.join(profile, "user.js"), "w") as f:
+                f.write('user_pref("media.autoplay.default", 0);\nuser_pref("media.autoplay.blocking_policy", 0);\n')
+        except OSError: pass
         return ["firefox"] + ([] if window else ["--kiosk"]) + ["--new-instance", "--profile", profile, url]
     sys.exit("Please install Chromium, Chrome, Brave, Edge or Firefox.")
 
