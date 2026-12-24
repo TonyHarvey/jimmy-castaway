@@ -1,0 +1,4 @@
+windows/index.html
+windows/settings.html
+*.scr
+__pycache__/

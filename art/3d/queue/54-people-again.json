@@ -1,0 +1,1 @@
+{"proof": 1, "lights": ["y", "d", "n", "fa", "fb"], "runs": [{"set": "jimmy", "only": ["stand", "walk", "wave", "sit", "uke"], "parts": 3}, {"set": "guest-sandra", "only": ["sit", "stand"], "parts": 1}, {"set": "guest-dave", "only": ["stand"], "parts": 1}, {"set": "visitors", "only": ["crab", "sailboat"], "parts": 1}]}

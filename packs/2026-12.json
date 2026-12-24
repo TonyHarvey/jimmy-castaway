@@ -1,0 +1,33 @@
+{
+  "month": "2026-12",
+  "title": "December: party season",
+  "headlines": [
+    "SECRET SANTA BUDGET STILL FIVE POUNDS, SINCE 1997",
+    "ADVENT CALENDAR CHOCOLATE NOW MOSTLY AIR",
+    "OFFICE PARTY: NOBODY REMEMBERS THE KARAOKE, EVERYONE HAS THE VIDEO",
+    "GYMS BRACE FOR JANUARY. JANUARY 3RD, THEY RELAX",
+    "DAD ASKS IF ANYONE WANTS THE LAST ROAST POTATO, EATS IT ANYWAY",
+    "CHRISTMAS JUMPER SALES UP. SELF-RESPECT DOWN"
+  ],
+  "gags": [
+    {"id":"secretsanta","r":"c","when":"day","steps":[
+      {"v":"crate","a":[540,22],"b":[262,6],"d":8,"id":"ss","stay":1},{"w":225},
+      {"p":"crouch","d":2,"f":1,"s":"A Secret Santa!"},{"vx":"ss"},
+      {"p":"hold","d":3,"h":"paper","s":"Socks. Again."},{"p":"slump","d":2.5,"h":0,"s":"I don't even wear shoes."}]},
+    {"id":"resolutions","r":"c","when":"any","steps":[
+      {"w":-30},{"p":"sit","d":0.6,"f":1},{"p":"write","d":4,"h":"paper","s":"Resolution one: leave island."},
+      {"p":"write","d":3,"s":"Resolution two: see resolution one."},{"p":"sit","d":1,"h":0}]},
+    {"id":"carols","r":"c","when":"eve","steps":[
+      {"w":8},{"p":"sit","d":1,"f":1},{"p":"uke","d":8,"s":"Jingle shells, jingle shells..."},
+      {"crab":-200},{"p":"uke","d":3,"s":"Pinch has left the building."}]},
+    {"id":"officeparty","r":"u","when":"dusk","steps":[
+      {"w":20},{"p":"dance","d":5,"f":1,"s":"Office party! Population: me."},
+      {"p":"phone","d":3,"h":"phone","s":"Who filmed that?"},{"p":"facepalm","d":2,"h":0}]},
+    {"id":"lastpotato","r":"u","when":"any","steps":[
+      {"w":60},{"p":"hold","d":3,"f":1,"h":"coconut","s":"Anyone want the last coconut?"},
+      {"p":"stand","d":1.5,"s":"No? Right then."},{"p":"drink","d":3,"s":"Mmm."},{"p":"stand","d":0.5,"h":0}]},
+    {"id":"newyearsgym","r":"r","when":"day","steps":[
+      {"w":0},{"sign":"NEW YOU GYM"},{"p":"jacks","d":3,"f":1,"s":"New year, new Jimmy!"},
+      {"p":"lie","d":3,"s":"Old Jimmy was fine actually."},{"sign":"JIMMY'S"}]}
+  ]
+}

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jimmy Castaway settings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#14262e;--soft:#55676f;--side:#eaf2f3;--line:#c3d3d6;--bar:#0f5468;--barink:#e6f3f5;--on:#c2362b;--onink:#fff;--hover:#d7e7e9;--link:#0f5468}
+@media(prefers-color-scheme:dark){:root{--bg:#12212a;--ink:#e8f0f1;--soft:#a3b6bc;--side:#0d1920;--line:#34495350;--line:#344953;--bar:#0b3b4b;--barink:#d8eaee;--on:#b93328;--hover:#1c3440;--link:#8fd0e0}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-rows:auto auto minmax(0,1fr);background:var(--bg);color:var(--ink);font:16px/1.5 'Segoe UI',system-ui,sans-serif}
+h1{font:400 40px/1.1 'Patrick Hand','Segoe Print',system-ui,sans-serif;margin:0;padding:16px 24px 14px}
+#bar{display:flex;align-items:stretch;background:var(--bar);color:var(--barink)}
+#bar button{font:inherit;color:inherit;background:none;border:0;padding:11px 24px;cursor:pointer}
+#bar button:hover{background:rgba(255,255,255,.12)}
+#bar [aria-selected=true],#bar [aria-selected=true]:hover{background:var(--on);color:var(--onink)}
+#tabs{display:flex}
+#saved{margin-left:auto;align-self:center;padding:0 8px;font-size:14px}
+#saved.bad{background:#fff;color:#a01c12;border-radius:4px;padding:3px 10px}
+main{display:grid;grid-template-columns:216px minmax(0,1fr) 392px;min-height:0}
+nav{background:var(--side);padding:14px 0;overflow:auto}
+nav button{display:flex;justify-content:space-between;gap:8px;width:100%;font:inherit;text-align:left;color:inherit;background:none;border:0;border-left:4px solid transparent;padding:9px 16px 9px 20px;cursor:pointer}
+nav button:hover{background:var(--hover)}
+nav button[aria-current=true]{border-left-color:var(--on);font-weight:600}
+nav small{color:var(--soft);font-size:13px;font-weight:400;align-self:center;font-variant-numeric:tabular-nums}
+#panel{overflow:auto;padding:22px 28px 40px}
+h2{font-size:24px;font-weight:600;line-height:1.25;margin:0 0 18px}
+#panel p{margin:0 0 16px;max-width:60ch}
+.note{color:var(--soft);font-size:14px}
+.row{margin:0 0 16px}
+.row .note{margin:2px 0 0 30px}
+label.c{display:inline-flex;gap:10px;align-items:baseline;cursor:pointer}
+label.c input{flex:none;width:20px;height:20px;margin:0;transform:translateY(4px)}
+input,select,textarea{accent-color:var(--on)}
+input[type=number],select,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--soft);border-radius:4px;padding:5px 8px}
+input[type=number]{width:76px;margin:0 6px}
+textarea{width:100%;min-height:130px;resize:vertical}
+fieldset{border:0;margin:0 0 20px;padding:0}
+legend{padding:0;margin-bottom:8px;font-weight:600}
+fieldset .row{margin-bottom:8px}
+.off{opacity:.55}
+.btn{font:inherit;color:var(--ink);background:var(--side);border:1px solid var(--soft);border-radius:4px;padding:6px 14px;cursor:pointer}
+.btn:hover{background:var(--hover)}
+.warn{border:1px solid var(--on);border-radius:4px;padding:12px 14px;margin-bottom:20px}
+.warn p{margin-bottom:10px!important}
+.tools{display:flex;gap:10px;margin-bottom:14px}
+.tools select{min-width:0}
+.btn{white-space:nowrap}
+h3{font-size:16px;margin:0 0 8px}
+ul.sc{list-style:none;margin:0;padding:0}
+ul.sc li{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
+ul.sc label{flex:1;min-width:0}
+ul.sc small{color:var(--soft);font-size:13px;white-space:nowrap}
+ul.sc .btn{padding:3px 12px;font-size:14px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 20px}
+dt{font-weight:600}dd{margin:0}
+#side{padding:22px 24px 0 0}
+#live{position:relative;width:368px;height:207px;overflow:hidden;background:#05070d;border-radius:4px}
+#live iframe{position:absolute;left:0;top:0;width:1104px;height:621px;border:0;transform:scale(.33334);transform-origin:0 0}
+#live:fullscreen{width:100vw;height:100vh;border-radius:0}
+#live:fullscreen iframe{width:100%;height:100%;transform:none}
+#side p{margin:8px 0 0}
+:focus-visible{outline:3px solid #e79a2b;outline-offset:1px}
+@media(max-width:960px){main{grid-template-columns:190px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}nav{grid-row:1/3}#side{grid-column:2;grid-row:1;padding:16px 20px 0}#panel{grid-column:2;padding:18px 20px 32px}#live{width:256px;height:144px}#live iframe{transform:scale(.2319)}}
+@media(max-width:600px){body{display:block}main{display:block}nav{display:flex;overflow-x:auto;padding:0}nav button{width:auto;white-space:nowrap;border-left:0;border-bottom:4px solid transparent}nav button[aria-current=true]{border-bottom-color:var(--on)}#bar{flex-wrap:wrap}#bar button{padding:11px 14px}h1{font-size:32px}}
+</style>
+</head>
+<body>
+<h1>Jimmy Castaway settings</h1>
+<div id="bar"><div id="tabs" role="tablist"></div><span id="saved" role="status"></span><button id="full" type="button">Preview</button></div>
+<main><nav id="nav" aria-label="Sections"></nav><section id="panel" role="tabpanel" tabindex="-1"></section>
+<aside id="side"><div id="live"><iframe id="game" title="Live picture of the screensaver" tabindex="-1"></iframe></div><p class="note" id="cap">Changes show here straight away.</p></aside></main>
+<script>
+{
+/* ============================================================
+   The settings window. One page for all three homes:
+   - Windows: JimmyCastaway.scr /c opens it, gives it JIMMY_HOST and saves through jimmySave / jimmySystem
+   - Linux: jimmy-castaway.py --settings serves it and takes POST /settings
+   - a plain browser: settings are kept in localStorage
+   The game itself checks every value again (setCfg in jimmy-castaway.html), so its defaults must match DEFAULTS here.
+   ============================================================ */
+const HOST=Object.assign({os:'browser',page:'jimmy-castaway.html'},window.JIMMY_HOST);
+const WIN=HOST.os=='windows',LIN=HOST.os=='linux',APP=WIN||LIN;
+const DEFAULTS={pace:'normal',off:[],packs:true,story:true,storyRepeat:true,storyJump:null,time:'real',seasons:true,quality:'auto',hdr:true,drift:true,dim:true,dimAfter:15,blank:false,blankAfter:45,sleep:false,
+ title:true,clock:false,clockPos:'br',clock24:true,clockDate:true,clockSize:'m',blimp:true,headlines:[],ownOnly:false,
+ screens:'main',battery:true};
+const LINUX={startOn:true,startAfter:5,lock:false,notify:false};
+const fresh=()=>JSON.parse(JSON.stringify(Object.assign({},DEFAULTS,LIN?LINUX:{})));
+let S=fresh(),stored=window.JIMMY_SETTINGS;
+if(!stored&&!APP)try{stored=JSON.parse(localStorage.getItem('jimmySettings')||'null')}catch(e){}
+if(stored&&typeof stored=='object')for(const k in S)if(stored[k]!=null&&(S[k]===null||typeof stored[k]==typeof S[k]&&Array.isArray(stored[k])==Array.isArray(S[k])))S[k]=stored[k];
+
+/* ---------- scenes: id, title ---------- */
+const CATS=[
+['Island life',`fishing Gone fishing|coconut Falling coconut|nap Afternoon nap|castle Sandcastle|skim Skimming stones|jacks Star jumps|idle Doing nothing|heat Too hot|book A good book|coffee Coffee|tan Working on the tan|yoga Yoga|squats Squats|telescope Telescope|crabchat A chat with Pinch|beachball Beach ball|kite Flying a kite|paperplane Paper plane|juggle Juggling|sweep Sweeping the beach|stretch A good stretch|tally Counting the days|shells Collecting shells|dance Dancing|race Racing Pinch|raindance Rain dance|fetch Fetch|diary Dear diary|chess Chess with Pinch|meditate Meditation|mirror The mirror|echo Echo|clouds Cloud spotting|airguitar Air guitar|joke A joke|hiccups Hiccups|steps Ten thousand steps|watch Late again|sword Sword practice|signopen Open for business|signclosed No vacancies|signback The old sign|gift A present from Pinch|egg Frying an egg|kevin Kevin the coconut|fatfish One fish too many`],
+['Things floating past',`bottle Message in a bottle|sos SOS|crate Supplies|chest Treasure chest|lifering Lifebelt|duck Rubber duck|tinyboat A very tiny boat|iceberg Iceberg|flamingo Inflatable flamingo|ship Passing ship|sailboat Sailing boat|rowboat Rowing boat|kayak Kayak|paddle Another kayak|surfer Surfer|swimmer Swimmer|jetski Jet ski|cruise Cruise ship|yachtparty Yacht party|pirates Pirates|taxi Taxi|castaway2 The other castaway|neighbour A letter from next door|rescue Rescued, nearly|fullrescue The rescue boat|armada The armada`],
+['Animals',`dolphins Dolphins|whale Whale|breach Gerald the whale|shark Shark|greatwhite Great white|turtle Turtle|seal Seal|pelican Pelican|parrot Parrot|butterfly Butterfly|gullhead Seagull trouble`],
+['In the sky',`banner Banner plane|hotair Hot air balloon|newsheli News helicopter|booster Rocket landing|rocket Rocket launch|satellite Satellite|satcrash Falling satellite|rainbow Rainbow|eclipse Eclipse|weather The weather|rain Rain cloud|snow Snow|storm Thunderstorm|waterspout Waterspout`],
+['Night and campfire',`sleep Asleep|campfire Campfire|stargaze Stargazing|stars Counting stars|moonsong Song for the moon|mallow Marshmallows|fishfire Fish on a stick|meteors Shooting stars|aurora Northern lights|fireworks Fireworks|sleigh The sleigh`],
+['Modern life',`drone Delivery drone|wifi Looking for wifi|phone Phone|selfie Selfie|vr Virtual reality|jimmycoin JimmyCoin|subscription Subscriptions|aibot Hey Coconut|selfdrive Self-driving|influencer The influencer|megayacht The megayacht|tax The tax boat|developer The developer|safety Health and safety|gym The gym|thermostat The thermostat`],
+['Office and getting older',`meeting On mute|replyall Reply all|teambuild Team building|holdmusic On hold|back My back|getup Getting up|whyhere What did I come here for?|armslength Longer arms|mumtext A text from Mum|fanmail Fan mail|radio The radio|floppy Floppy disk|tamagotchi Virtual pet|mixtape Mixtape|sandcar The sand car`],
+['News and visitors',`dave Dave|romance The airliner|leader The leader|protest The protest|oil Oil|narcosub The mystery submarine|periscope Periscope|ww3 Everyone overreacts|ev-fishinvade The tiny invasion|ev-smallboat Small Boat, Big Fuss`],
+['Disasters',`quake Earthquake|tsunami Tsunami|meteorite Meteorite|invasion Alien invasion`],
+['Legends',`nessie Nessie|nessiewave Nessie waves|ufo Flying saucer|mermaid Mermaid|serpent Sea serpent|tentacle Tentacle`],
+].map(([n,t])=>({n,ids:t.split('|').map(x=>[x.slice(0,x.indexOf(' ')),x.slice(x.indexOf(' ')+1)])}));
+const KNOWN=new Set(CATS.flatMap(c=>c.ids.map(i=>i[0])));
+const INFO={};let CHAPTERS=[];
+const nice=id=>{const t=id.replace(/^(pack:|ev-)/,'').replace(/[-_]/g,' ');return t[0].toUpperCase()+t.slice(1)};
+const RARE={u:'uncommon',r:'rare',l:'legendary'},WHEN={night:'at night',dusk:'at dusk',eve:'evenings'},MONTHS='January February March April May June July August September October November December'.split(' ');
+function cats(){const extra=Object.keys(INFO).filter(id=>!KNOWN.has(id)),p=extra.filter(id=>id.startsWith('pack:')),o=extra.filter(id=>!id.startsWith('pack:'));
+ return[...CATS,...(o.length?[{n:'Other',ids:o.map(i=>[i,nice(i)])}]:[]),...(p.length?[{n:"This month's extras",ids:p.map(i=>[i,nice(i)])}]:[])]}
+
+/* ---------- saving ---------- */
+const $=id=>document.getElementById(id),saved=$('saved');let st=0;
+function status(t,bad){clearTimeout(st);saved.textContent=t;saved.className=bad?'bad':'';if(!bad)st=setTimeout(()=>saved.textContent='',2000)}
+const live=m=>{try{$('game').contentWindow.postMessage(m,'*')}catch(e){}};
+async function save(){live({jimmySettings:S});const j=JSON.stringify(S);
+ try{if(WIN){const e=await window.jimmySave(j);if(e)throw Error(e)}
+  else if(LIN){const r=await fetch('/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:j});if(!r.ok)throw Error('error '+r.status)}
+  else localStorage.setItem('jimmySettings',j);status('Saved')}
+ catch(e){status('Could not save: '+(e.message||e),true)}}
+async function system(){try{const e=await window.jimmySystem(HOST.wait,HOST.on,HOST.lock);if(e)throw Error(e);status('Saved')}catch(e){status('Windows did not accept that: '+(e.message||e),true)}}
+
+/* ---------- building blocks ---------- */
+function el(t,a,...kids){const e=document.createElement(t);for(const k in a||{}){if(k.startsWith('on'))e.addEventListener(k.slice(2),a[k]);else if(k in e&&k!='list')e[k]=a[k];else e.setAttribute(k,a[k])}e.append(...kids.filter(k=>k!=null));return e}
+const note=(t,c)=>el('p',{className:c||'note'},t);
+const btn=(t,f)=>el('button',{type:'button',className:'btn',onclick:f},t);
+// every control reads and writes one key of obj, then calls put
+function check(text,key,o={}){const obj=o.obj||S,put=o.put||save;
+ const i=el('input',{type:'checkbox',checked:!!obj[key],disabled:!!o.disabled,onchange(){obj[key]=i.checked;put();if(o.redraw)draw()}});
+ return el('div',{className:'row'+(o.disabled?' off':'')},el('label',{className:'c'},i,el('span',{},text)),o.num||null,o.note?note(o.note):null)}
+function number(before,key,after,o={}){const obj=o.obj||S,put=o.put||save,lo=o.min||1,hi=o.max||600;
+ const i=el('input',{type:'number',min:lo,max:hi,value:obj[key],disabled:!!o.disabled,ariaLabel:o.label||(before+' '+after).trim(),
+  oninput(){const v=Math.round(+i.value);if(i.value!==''&&v>=lo&&v<=hi&&v!=obj[key]){obj[key]=v;put()}},onblur(){i.value=obj[key]}});
+ return el(o.inline?'span':'div',{className:o.inline?'':'row'+(o.disabled?' off':'')},before,i,after)}
+function radios(title,key,opts,o={}){return el('fieldset',{},el('legend',{},title),...opts.map(([v,t,n])=>el('div',{className:'row'},el('label',{className:'c'},el('input',{type:'radio',name:key,checked:S[key]==v,onchange(){S[key]=v;save();if(o.redraw)draw()}}),el('span',{},t)),n?note(n):null)))}
+
+/* ---------- pages ---------- */
+const PAGES={
+Settings:[
+['General',()=>{const a=[];
+ if(WIN){
+  if(!HOST.current)a.push(el('div',{className:'warn'},el('p',{},'Windows is not set to use Jimmy as your screensaver at the moment.'),btn('Use Jimmy',async()=>{const e=await window.jimmyUse().catch(e=>String(e.message||e));if(e)status('Windows did not accept that: '+e,true);else{HOST.current=true;HOST.on=true;status('Saved');draw()}})));
+  a.push(check('Start Jimmy by himself when the computer is idle','on',{obj:HOST,put:system,redraw:1}),number('Start after','wait','minutes',{obj:HOST,put:system,disabled:!HOST.on}),
+   check('Ask for my password when I come back','lock',{obj:HOST,put:system,disabled:!HOST.on}))}
+ if(LIN)a.push(check('Start Jimmy by himself when the computer is idle','startOn',{redraw:1}),number('Start after','startAfter','minutes',{disabled:!S.startOn}),check('Lock the computer when I come back','lock'));
+ a.push(el('div',{className:'row'},check('Turn the picture black after','blank',{redraw:1,num:number('','blankAfter','minutes',{inline:1,disabled:!S.blank,label:'Minutes until the picture turns black'})})));
+ if(APP)a.push(check('Put the computer to sleep once it is black','sleep',{disabled:!S.blank}),check('Run on battery power','battery',{note:'When this is off, a laptop on battery shows a black screen instead.'}));
+ if(WIN)a.push(note('If the Windows Screen Saver Settings box is open behind this window, close it with Cancel. Its OK button puts the old wait time back.'));
+ if(!APP)a.push(note('Wait time, password and sleep settings appear here when Jimmy is installed on Windows or Linux.'));
+ return a}],
+['Pace',()=>[radios('How often should something happen?','pace',[['calm','Peaceful','Two to five minutes between scenes.'],['normal','Relaxed','About half a minute to a minute between scenes.'],['busy','Busy','Ten or twenty seconds between scenes.'],['nonstop','Non-stop','One scene straight after another.']])]],
+['The story',()=>{const pick=el('select',{ariaLabel:'Chapter'},...(CHAPTERS.length?CHAPTERS:Array(12).fill('')).map((t,i)=>el('option',{value:i},'Chapter '+(i+1)+(t?': '+t:''))));
+ return[el('p',{},'“Great Jimmy” is a twelve-part story that plays one chapter a day between the ordinary scenes.'),check('Play the story','story',{redraw:1}),check('Repeat today’s chapter every 45 minutes','storyRepeat',{disabled:!S.story,note:'Handy if you missed it.'}),
+ el('fieldset',{disabled:!S.story,className:S.story?'':'off'},el('legend',{},'Start from a chapter'),el('div',{className:'tools'},pick,btn('Start here',()=>{S.storyJump={n:+pick.value,at:String(Date.now())};save();status('Chapter '+(+pick.value+1)+' plays next time')})))]}],
+['Time and season',()=>[radios('Time of day on the island','time',[['real','Follow my clock','Morning, evening and night arrive when yours do.'],['day','Always daytime'],['dusk','Always sunset'],['night','Always night']]),check('Seasonal touches','seasons',{note:'The Santa hat and fairy lights in December, pumpkins in October, New Year fireworks.'})]],
+...(WIN?[['Screens',()=>[radios('If you have more than one screen','screens',[['main','Jimmy on the main screen, the others black'],['all','A separate Jimmy on every screen','Each island does its own thing. This works the computer harder.'],['one','Jimmy on the main screen, leave the others alone']]),HOST.monitors?note(HOST.monitors==1?'One screen is connected now.':HOST.monitors+' screens are connected now.'):null]]]:[]),
+['Picture',()=>[radios('Quality','quality',[['auto','Best for this computer','Up to 4K, and steps down by itself if the computer struggles.'],['light','Light','A smaller picture without the extra lighting, for older or quieter computers.']]),check('Brighter highlights on HDR screens','hdr',{note:'The sun, fire and fireworks glow brighter than white. No effect on ordinary screens.'})]],
+['Screen care',()=>[el('p',{},'These protect OLED screens from burn-in. Leave them on if you have one.'),check('Keep the picture slowly moving','drift'),check('Dim the picture after','dim',{redraw:1,num:number('','dimAfter','minutes',{inline:1,max:240,disabled:!S.dim,label:'Minutes until the picture dims'})})]],
+['Updates',()=>[check('Download new scenes and headlines each month','packs',{note:'Jimmy looks for a new pack when you are online.'})]],
+...(LIN?[['Notifications',()=>[check('Let Jimmy announce new notifications','notify',{note:'A gull brings him a letter. He only ever says the name of the app, never the message.'})]]]:[]),
+['About',()=>{const r=btn('Put everything back to normal',()=>{if(!r.sure){r.sure=1;r.textContent='Press again to reset all settings';setTimeout(()=>{r.sure=0;r.textContent='Put everything back to normal'},4000);return}S=fresh();save();draw()});
+ return[el('p',{},'A castaway, his crab, one palm tree and '+(Object.keys(INFO).length||'over 150')+' scenes.'),el('h3',{},'Keys while Jimmy is running'),el('dl',{},...[['N','Next scene'],['S','Next chapter of the story'],['R','Story from the start'],['E','A special event'],['T','Time-lapse'],['F','Fireworks']].flatMap(([k,t])=>[el('dt',{},k),el('dd',{},t)])),r]}]
+],
+Scenes:null,
+Text:[
+['Clock',()=>[check('Show the time','clock',{redraw:1}),el('fieldset',{disabled:!S.clock,className:S.clock?'':'off'},check('Use the 24-hour clock','clock24'),check('Show the date as well','clockDate')),
+ ...(S.clock?[radios('Corner','clockPos',[['tl','Top left'],['tr','Top right'],['bl','Bottom left'],['br','Bottom right']]),radios('Size','clockSize',[['s','Small'],['m','Medium'],['l','Large']])]:[]),note('The clock drifts a little so it never marks the screen.')]],
+['News airship',()=>{let t=0;const box=el('textarea',{id:'heads',value:S.headlines.join('\n'),placeholder:'DAVE STILL HAS NOT FIXED THE SHED',disabled:!S.blimp,oninput(){S.headlines=box.value.split('\n').map(x=>x.trim().slice(0,90)).filter(Boolean).slice(0,50);clearTimeout(t);save()}});
+ return[check('Fly the airship with the news','blimp',{redraw:1}),el('div',{className:'row'},el('label',{htmlFor:'heads'},'Your own headlines, one on each line'),box),check('Only show my headlines','ownOnly',{disabled:!S.blimp}),el('button',{type:'button',className:'btn',disabled:!S.blimp,onclick:()=>live({jimmyShow:'blimp'})},'Show one now')]}],
+['Opening title',()=>[check('Show “Jimmy Castaway” when he starts','title'),el('button',{type:'button',className:'btn',onclick:()=>live({jimmyShow:'title'})},'Show it now')]]
+]};
+function scenePage(c){return()=>{const off=new Set(S.off),set=(ids,on)=>{for(const i of ids)on?off.delete(i):off.add(i);S.off=[...off];save();nav()};
+ const boxes=[],all=on=>{set(c.ids.map(i=>i[0]),on);boxes.forEach(b=>b.checked=on)};
+ return[el('div',{className:'tools'},btn('All on',()=>all(true)),btn('All off',()=>all(false))),el('ul',{className:'sc'},...c.ids.map(([id,t])=>{const f=INFO[id]||{},tag=[f.m!=null&&MONTHS[f.m],RARE[f.r],WHEN[f.when]].filter(Boolean).join(', ');
+  const b=el('input',{type:'checkbox',checked:!off.has(id),onchange(){set([id],b.checked)}});boxes.push(b);
+  return el('li',{},el('label',{className:'c'},b,el('span',{},t)),el('small',{},tag),el('button',{type:'button',className:'btn',ariaLabel:'Play '+t,onclick(){live({jimmyPlay:id});$('cap').textContent='Playing: '+t}},'Play'))}))]}}
+let tab='Settings',at={Settings:0,Scenes:0,Text:0};
+const pages=()=>tab=='Scenes'?cats().map(c=>[c.n,scenePage(c),c]):PAGES[tab];
+function nav(){const off=new Set(S.off);$('nav').replaceChildren(...pages().map(([n,,c],i)=>el('button',{type:'button',ariaCurrent:String(i==at[tab]),onclick(){at[tab]=i;draw(true);$('nav').children[i].focus()}},n,c?el('small',{},c.ids.filter(x=>!off.has(x[0])).length+'/'+c.ids.length):null)))}
+function draw(top){if(top)$('cap').textContent='Changes show here straight away.';const names=Object.keys(PAGES),p=pages();at[tab]=Math.min(at[tab],p.length-1);
+ const f=document.activeElement,keep=$('panel').contains(f)?[...$('panel').querySelectorAll('input,button,select,textarea')].indexOf(f):-1,y=$('panel').scrollTop;
+ $('tabs').replaceChildren(...names.map(n=>el('button',{type:'button',role:'tab',ariaSelected:String(n==tab),onclick(){tab=n;draw(true);$('tabs').children[names.indexOf(n)].focus()}},n)));
+ nav();const[n,mk]=p[at[tab]];$('panel').replaceChildren(el('h2',{},n),...mk().filter(Boolean));$('panel').scrollTop=top?0:y;
+ if(keep>=0){const q=$('panel').querySelectorAll('input,button,select,textarea')[keep];q&&q.focus()}}
+$('full').onclick=()=>{if(WIN)window.jimmyPreview().then(e=>e&&status(e,true));else $('live').requestFullscreen().catch(()=>status('This browser will not go full screen here',true))};
+addEventListener('message',e=>{if(e.source!==$('game').contentWindow||!e.data||!Array.isArray(e.data.jimmyScenes))return;
+ for(const k in INFO)delete INFO[k];for(const g of e.data.jimmyScenes)INFO[g.id]=g;CHAPTERS=e.data.chapters||[];live({jimmySettings:S});if(tab=='Scenes'||tab=='Settings')draw()});
+$('game').src=HOST.page+'?preview';
+draw();
+}
+</script>
+</body>
+</html>
