@@ -18,6 +18,9 @@ Steps (one action each):
 | `{"vm":"a","b":[x,y],"d":4}` / `{"vx":"a"}` / `{"vs":"a","s":"Line"}` | Move, remove or make a visitor speak |
 | `{"fx":"rain|snow|rainbow|lightning|meteors|fireworks|eclipse|aurora|flare","d":8}` | Weather and effects |
 | `{"crab":x}` `{"sign":"TEXT"}` `{"sand":"TEXT"}` `{"tally":1}` `{"wait":2}` | Pinch the crab, the sign, writing in the sand, a tally mark, a pause |
+| `{"snd":"ting"}` or `{"snd":"ting@1.5,wah@3"}` | For people who have sound on: play these, after that many seconds, in place of the step's usual noise. Can sit on any step above. `"hush":1` stops a line being mumbled |
+
+Visitors, poses and props already make their own noises, so most steps need no `snd`. Good ones for a punchline: ting harp wah sad sting rimshot applause crickets fanfare till gavel boing. The full list is in `screensaver/assets/sound.js`.
 
 Poses: stand walk run sit drink write uke fish cast reel hold lookup shake dizzy throw skim lie startled crouch admire pose slump wave umbrella read facepalm scratch lookout jacks fist fan yoga squat dance stretch carve sweep juggle cross point bow sword phone clap scope hiccup
 

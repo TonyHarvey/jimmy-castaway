@@ -29,6 +29,9 @@ var settingsPage []byte
 var assets embed.FS
 
 func main() {
+	// Web pages may not make a sound before a click unless told so. Jimmy only does when the settings say so.
+	// Every window shares one data folder, so all of them must ask for the same thing.
+	os.Setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required")
 	mode := "/c"
 	if len(os.Args) > 1 {
 		mode = strings.ToLower(os.Args[1])
@@ -155,12 +158,15 @@ func run() {
 		script += "window.JIMMY_BLACK=true;"
 	}
 	views := []webview2.WebView{}
-	for _, m := range jimmys {
+	for i, m := range jimmys {
 		w := newWebView(webview2.WindowOptions{Title: "Jimmy Castaway", Width: 800, Height: 600})
 		if w == nil {
 			return
 		}
 		defer w.Destroy()
+		if i > 0 {
+			w.Init("window.JIMMY_MUTE=true;") // one island's worth of sound is enough
+		}
 		w.Init(script)
 		w.Bind("jimmyExit", func() { w.Terminate() })
 		w.Bind("jimmySleep", func() { go sleepPC() })
