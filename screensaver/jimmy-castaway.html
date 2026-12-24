@@ -842,7 +842,7 @@ function drawBlimp(c){// a little airship towing the news on a long banner
  c.restore()}
 
 /* ---------- effects ---------- */
-function splash(x,y,s){P.fx.push({x,y,t:0,s})}
+function splash(x,y,s){P.fx.push({x,y,t:0,s});SOUND.splash(x,s)}
 function fling(kind,x,y,vx,vy){P.fly.push({kind,x,y,vx,vy,r:0})}
 function shoot(){P.shoot={x:rnd(.25,.9)*W,y:rnd(.05,.3)*HZ,t:0}}
 function rocketFW(){P.rk.push({x:rnd(.15,.85)*W,y:HZ,vy:-rnd(260,360)*max(.7,S),c:pickOne(['#ff5a5a','#ffd25a','#5ad1ff','#b98cff','#7dff8a']),top:rnd(.1,.4)*HZ})}
@@ -857,10 +857,10 @@ fishing(){const r=Math.random(),kind=r<.45?'fish':r<.75?'boot':'tiny',BX=330,BY=
  {pose:'fish',d:1.1,start:say('!',1),f(p,t){P.bob.y=BY+3+sin(t*30)*3;if(Math.random()<.15)splash(BX,4,.5)}},
  {pose:'reel',d:1.6,start(){P.catch=kind},f(p){P.bob.x=lerp(BX,J.tip.x+4,ease(p));P.bob.y=lerp(BY,J.tip.y+30,ease(p))-sin(PI*p)*30}},
  {pose:'hold',d:.01,start(){P.bob=null;P.catch=null;J.hold=kind}}];
- if(kind=='fish')s.push({pose:'hold',d:2.2,start:say('Dinner!')},
+ if(kind=='fish')s.push({pose:'hold',d:2.2,snd:'ting',start:say('Dinner!')},
   {pose:'hold',d:1.6,start(){P.gull={x:-520,y:-420}},f(p){P.gull.x=lerp(-520,J.hand.x-12,ease(p));P.gull.y=lerp(-420,J.hand.y+2,ease(p))},end(){J.hold=null;P.gull.carry=true}},
   {pose:'fist',d:2.6,start:say("HEY! THAT'S MINE!"),f(p,t,dt){P.gull.x+=dt*230;P.gull.y-=dt*120}},
-  {pose:'slump',d:2.2,start:say('Seaweed again, then.')});
+  {pose:'slump',d:2.2,snd:'wah@1',start:say('Seaweed again, then.')});
  else if(kind=='boot')s.push({pose:'hold',d:2,start:say('A boot?')},{pose:'throw',d:.9,end(){J.hold=null;fling('boot',J.hand.x,J.hand.y,170,-170)}},{pose:'stand',d:1.8,start:say('Wrong size.')});
  else s.push({pose:'hold',d:2,start:say('...')},{pose:'throw',d:.9,end(){J.hold=null;fling('tiny',J.hand.x,J.hand.y,120,-140)}},{pose:'stand',d:1.8,start:say('Come back bigger.')});
  s.push({pose:'stand',d:.8});return s},
@@ -884,14 +884,14 @@ nap(){return[{walk:-30},{pose:'sit',face:1,d:.8},
  {pose:'lie',d:.7,start(){crab.pinch=T}},
  {pose:'startled',d:.8,start(){J.zzz=false;say('YOW!',1.5)();crab.flee=true;crab.tx=235;crab.sp=75}},
  {pose:'fist',d:2.2,start:say('PINCH!!')},{pose:'scratch',d:1.4}]},
-castle(){return[{walk:140},{pose:'crouch',face:1,d:5.5,f(p){P.castle=p;P.melt=0}},{pose:'admire',d:2,start:say('Masterpiece.')},
+castle(){return[{walk:140},{pose:'crouch',face:1,d:5.5,f(p){P.castle=p;P.melt=0}},{pose:'admire',d:2,snd:'harp',start:say('Masterpiece.')},
  {pose:'admire',d:2.2,f(p,t,dt){P.surge=sin(PI*p);if(300-150*P.surge<CX+14)P.melt=min(1,P.melt+dt*1.8)}},
  {pose:'slump',d:2.6,start:say('...')},{pose:'stand',d:.5,start(){P.castle=0}}]},
 ship(){return[{pose:'scratch',d:2,start(){P.ship={u:1.08,toot:0}}},{pose:'lookout',face:1,d:1.2,start:say('!!')},{walk:214,run:true},
  {pose:'wave',face:1,d:4.5,start:say('HEY! OVER HERE!',4)},
  {pose:'wave',d:2.5,start(){if(P.ship)P.ship.toot=T}},
  {pose:'wave',d:2.5,start:say('They saw me!!')},
- {pose:'lookout',d:5,start:say('...',3)},{pose:'slump',d:2.5,start:say('Lovely people. Terrible eyesight.')}]},
+ {pose:'lookout',d:5,start:say('...',3)},{pose:'slump',d:2.5,snd:'wah@1.3',start:say('Lovely people. Terrible eyesight.')}]},
 rain(){return[{pose:'stand',d:2.5,start(){P.cloud={x:-700}}},{pose:'lookup',d:1.3,start(){P.rain=true;say('Oh, come on.')()}},
  {walk:160,run:true},{pose:'lookup',d:1,start:say('...')},{walk:-40,run:true},{pose:'slump',d:1.4},
  {walk:PALM+40},{pose:'umbrella',d:5,hold:'leaf',start:say('Fine. I have a leaf.')},
@@ -905,14 +905,14 @@ drone(){return[{walk:20},
  {pose:'lookup',d:1,start(){P.drone.par=0;fling('parcel',P.drone.x,P.drone.y+24,0,0)}},
  {pose:'stand',d:2,start:say('Addressed to: The Occupier.'),f(p,t,dt){P.drone.x-=dt*220;P.drone.y-=dt*80}},
  {pose:'crouch',d:1.2,start(){P.drone=null},end(){P.fly=P.fly.filter(f=>f.kind!='parcel');J.hold='charger'}},
- {pose:'hold',d:2.4,start:say('A phone charger!')},{pose:'slump',d:2.6,start:say('Wrong connector. Of course it is.')}]},
+ {pose:'hold',d:2.4,snd:'ting',start:say('A phone charger!')},{pose:'slump',d:2.6,snd:'wah@1.4',start:say('Wrong connector. Of course it is.')}]},
 cruise(){return[{walk:120},{pose:'lookout',face:1,d:2,start(){P.cruise={u:-.18}}},{pose:'scratch',d:1.5,start:say('Oh no. Tourists.')},
  {pose:'pose',d:4,start:say('Get my good side!',3)},{pose:'wave',d:3},{pose:'pose',d:3,start:say('Tag me!')},{pose:'admire',d:3,start:say('I am going viral.',2.5)}]},
 rocket(){return[{pose:'lookout',face:1,d:1.5,start(){P.rocket={x:W*rnd(.7,.85),y:HZ,v:0,trail:[]}}},{pose:'lookout',d:2,start:say('Ooh.')},
  {pose:'wave',d:3,start:say('TAKE ME WITH YOU!')},{pose:'lookup',d:3,start:say('...',2)},{pose:'slump',d:2.4,start:say('Rude.')}]},
 wifi(){return[{walk:192},{pose:'crouch',face:1,d:4,start:say('Coconut shells, seaweed...',3),f(p){P.dish=p}},
- {pose:'admire',d:2.6,start:say('Connecting...',2.6)},{pose:'wave',d:2.4,start:say("WE'RE ONLINE!")},
- {pose:'stand',d:1.6,start(){P.perch=1}},{pose:'facepalm',d:2.6,start:say('Buffering...',2.6)},{pose:'fist',d:2,start:say('SHOO!')},{pose:'stand',d:.5,start(){P.perch=0}}]},
+ {pose:'admire',d:2.6,start:say('Connecting...',2.6)},{pose:'wave',d:2.4,snd:'applause',start:say("WE'RE ONLINE!")},
+ {pose:'stand',d:1.6,start(){P.perch=1}},{pose:'facepalm',d:2.6,snd:'beeps@.3',start:say('Buffering...',2.6)},{pose:'fist',d:2,start:say('SHOO!')},{pose:'stand',d:.5,start(){P.perch=0}}]},
 periscope(){return[{walk:-200},{pose:'lookout',face:-1,d:2.4,start(){P.peri={x:-330,h:0,tg:1}}},{pose:'stand',d:2.5,start:say('...')},
  {pose:'wave',d:1.8,start:say('Hello?')},{pose:'stand',d:1.5,start(){P.peri.tg=0}},{pose:'scratch',d:2,start:say('Shy.')}]},
 heat(){return[{walk:-60},{pose:'fan',face:1,d:4,hold:'fan',start:say('Hottest year on record. My knees are thrilled.',3.5)},{pose:'lie',d:4,hold:null,start:say('Melting.')},{pose:'stand',d:.5}]},
@@ -951,7 +951,7 @@ function drawGuest(c,g){
 function updGuests(dt){for(const g of GUESTS){g.t+=dt;if(g.to!=null&&!g.swim)g.to=clearOf(g.to,FIRE-32,FIRE+32);if(g.to!=null){const dx=g.to-g.x,sp=g.sp||(g.swim?32:42);if(abs(dx)<1){g.x=g.to;g.to=null;g.pose=g.then||'stand';g.t=0;if(g.face)g.f=g.face}else{g.f=dx>0?1:-1;g.x+=g.f*min(abs(dx),sp*dt);if(!g.swim)g.pose='walk'}}}}
 // gag steps for guests: GU(id,{...} or ()=>({...})) sets fields, GS says, GW waits until arrived, GX removes
 const GU=(id,o)=>({wait:.01,start(){let g=GUESTS.find(q=>q.id==id);if(!g){g={id,look:id,x:0,f:-1,pose:'stand',t:0};GUESTS.push(g)}const v=typeof o=='function'?o():o;if(v.pose||v.to!=null)g.t=0;if(v.to!=null&&!v.then)g.then='stand';Object.assign(g,v)}});
-const GS=(id,txt,d=3)=>({wait:d,start(){const g=GUESTS.find(q=>q.id==id);if(g)g.bub={text:txt,until:T+d-.2}}});
+const GS=(id,txt,d=3,snd)=>({wait:d,snd,start(){const g=GUESTS.find(q=>q.id==id);if(g)g.bub={text:txt,until:T+d-.2}}});
 const GW=id=>({wait:30,f(){const g=GUESTS.find(q=>q.id==id);if(!g||g.to==null)cur.t=cur.d}});
 const GX=id=>({wait:.01,start(){const i=GUESTS.findIndex(q=>q.id==id);if(i>=0)GUESTS.splice(i,1)}});
 /* ---------- gag engine ----------
@@ -1114,15 +1114,15 @@ gagF('shower','u','day',()=>[{w:-60},{wait:.01,start(){P.squall=T+40}},S_('looku
  S_('umbrella',5,'Ah. This would be the interval.',{h:'leaf'}),{v:'duck',a:[560,24],b:[-560,24],d:26},S_('umbrella',5,'...',{h:'leaf',f:1}),{fx:'lightning',d:5},S_('startled',.8,'!'),S_('umbrella',6,'At least somebody is enjoying it.',{h:'leaf',f:1}),
  S_('umbrella',7,'...',{h:'leaf'}),{fx:'rainbow',d:16},S_('lookup',4,'Lovely. Soaked, but lovely.',{h:0,f:1}),S_('sit',4)]);
 gagF('invasion','l','night',()=>[{w:40},{v:'mothership',a:[0,-560],b:[0,-310],d:6,id:'m',stay:1,ease:1,nobob:1},S_('lookup',3,'...',{f:1}),
- {v:'ufo',a:[-620,-250],b:[620,-180],d:6},{v:'ufo',a:[620,-290],b:[-620,-200],d:6.5},S_('startled',1,"THEY'RE HERE!"),
+ {v:'ufo',a:[-620,-250],b:[620,-180],d:6},{v:'ufo',a:[620,-290],b:[-620,-200],d:6.5},S_('startled',1,"THEY'RE HERE!",{snd:'sting'}),
  {vs:'m',s:'TAKE US TO YOUR LEADER.'},S_('scratch',3,'Er. Technically, that would be the crab.'),{crab:110},S_('point',3,'Pinch! Visitors!',{f:1}),
  {wait:.01,start(){const v=P.vis.find(x=>x.id=='m');if(v)v.beam=1}},{vs:'m',s:'SCANNING...'},S_('lookup',3,'Tickles.'),
  {wait:.01,start(){const v=P.vis.find(x=>x.id=='m');if(v)v.beam=0}},{vs:'m',s:'NO INTELLIGENT LIFE DETECTED.'},S_('slump',3,'Rude.'),
- {vm:'m',b:[0,-760],d:4},S_('cross',3.5,'Forty light years to call me thick.')]);
+ {vm:'m',b:[0,-760],d:4},S_('cross',3.5,'Forty light years to call me thick.',{snd:'wah@2.1'})]);
 gagF('quake','u','dayeve',()=>[{w:30},S_('stand',2,'',{f:1}),{p:'startled',d:1,start(){P.quake=T+4.5}},S_('dizzy',3.5,'WHOA WHOA WHOA!'),
- S_('stand',2,'...'),S_('scratch',3,'Magnitude... ooh, about a two.'),S_('cross',3.5,'Island moved six inches. Still no sea view upgrade.')]);
+ S_('stand',2,'...'),S_('scratch',3,'Magnitude... ooh, about a two.',{snd:'crickets@1.8'}),S_('cross',3.5,'Island moved six inches. Still no sea view upgrade.')]);
 gagF('tsunami','r','day',()=>[{w:110},{v:'bigwave',a:[420,-36],b:[262,2],d:15,nobob:1,front:1,sc:1.3},S_('lookout',3,'Hmm?',{f:1}),S_('startled',1,'!!!'),
- {w:-150,run:1},S_('pose',3,'BRACE! BRACE! BRACE!',{f:1}),S_('cross',4,'...'),{fx:'splash'},S_('slump',3,"...that's it?"),
+ {w:-150,run:1},S_('pose',3,'BRACE! BRACE! BRACE!',{f:1}),S_('cross',4,'...'),{fx:'splash'},S_('slump',3,"...that's it?",{snd:'wah@.9'}),
  S_('cross',3.5,'Overhyped and underdelivered. Like my pension.')]);
 gagF('meteorite','r','eve',()=>[{w:-40},S_('stand',1.5,'',{f:1}),{v:'meteor',a:[-520,-440],b:[190,gy(190)],d:3.2,front:1,nobob:1},S_('lookup',3.2,'Ooh, a shooting st...'),
  {v:'boom',a:[190,gy(190)],b:[190,gy(190)],d:2,sc:1.2,front:1,nobob:1},{v:'rock',a:[190,gy(190)],b:[190,gy(190)],d:1,stay:1,id:'rk',front:1,nobob:1},
@@ -1130,25 +1130,25 @@ gagF('meteorite','r','eve',()=>[{w:-40},S_('stand',1.5,'',{f:1}),{v:'meteor',a:[
  S_('admire',3.5,'Space barbecue. Billionaires pay millions for this.'),{h:0,vx:'rk',wait:.01}]);
 gagF('satcrash','u','dayeve',()=>[{w:100},{v:'fallsat',a:[-560,-420],b:[330,10],d:4,front:1,nobob:1},S_('lookup',4,'Is that... my broadband?',{f:-1}),
  {fx:'splash'},{v:'boom',a:[330,10],b:[330,10],d:1.5,sc:.8,front:1,nobob:1},S_('startled',1,'!'),
- S_('phone',3,'FULL SIGNAL! First time in eleven years!',{h:'phone',f:1}),S_('phone',3,'...it wants me to update my payment details.'),
+ S_('phone',3,'FULL SIGNAL! First time in eleven years!',{snd:'ping,ping@.5,ping@1',h:'phone',f:1}),S_('phone',3,'...it wants me to update my payment details.'),
  S_('slump',3,'Still better than my old provider.',{h:0})]);
 gagF('dave','u','day',()=>[{w:70},S_('stand',1,'',{f:1}),GU('dave',{x:600,f:-1,swim:1,y:18,to:256}),S_('lookout',4,'Is that... a bloke?'),GW('dave'),
  GU('dave',()=>({swim:0,to:J.x+46,face:-1})),GW('dave'),GS('dave','Alright? Nice place.'),S_('wave',2.5,'Er... welcome!'),
  GS('dave','Fancy a natter?'),S_('stand',3,'Oh, I have SO much to tell you.'),S_('point',3.5,'So THIS is the palm. And this is the other side of the palm.'),
  GU('dave',{pose:'cross'}),S_('point',3.5,'And that rock? Sat on it in 2019. Big year.'),GS('dave','Mm.'),
- S_('stand',3.5,'Then of course there was the Great Coconut Drought...'),GU('dave',{pose:'slump'}),{wait:2},GS('dave',"Right. I'm off. Got a... thing."),
- GU('dave',{to:262}),GW('dave'),GU('dave',{swim:1,to:640}),S_('wave',3,'Same time next year?'),S_('slump',3.5,'They always leave.'),GX('dave')]);
+ S_('stand',3.5,'Then of course there was the Great Coconut Drought...',{snd:'crickets@1.8'}),GU('dave',{pose:'slump'}),{wait:2},GS('dave',"Right. I'm off. Got a... thing."),
+ GU('dave',{to:262}),GW('dave'),GU('dave',{swim:1,to:640}),S_('wave',3,'Same time next year?'),S_('slump',3.5,'They always leave.',{snd:'sad@1.2'}),GX('dave')]);
 gagF('romance','r','day',()=>[{w:20},S_('stand',1,'',{f:1}),{v:'airliner',a:[-640,-330],b:[360,-34],d:6,nobob:1},S_('lookup',6,'Uh oh. That is not the usual flight path.'),
  {fx:'splash'},{v:'wreck',a:[360,-34],b:[360,-34],d:1,stay:1,id:'wk'},S_('startled',1,'!'),
  GU('sandra',{x:380,f:-1,swim:1,y:14,to:258}),S_('lookout',3,'Survivor! Over here!'),GW('sandra'),
  GU('sandra',()=>({swim:0,to:J.x+44,face:-1})),GW('sandra'),GS('sandra','You saved me!'),S_('stand',2.5,'I... waved, mostly.'),
- GS('sandra','Is it just you here?'),S_('admire',3,'Me, a crab, and a LOT of free time.'),GS('sandra',"I'm Sandra."),S_('bow',2.5,'Jimmy. Charmed.'),
+ GS('sandra','Is it just you here?'),S_('admire',3,'Me, a crab, and a LOT of free time.'),GS('sandra',"I'm Sandra."),S_('bow',2.5,'Jimmy. Charmed.',{snd:'harp'}),
  {sand:'J + S',wait:.01},S_('sit',.5,''),GU('sandra',{pose:'sit'}),S_('sit',3,'Best three weeks of my life.'),GS('sandra','Mine too, Jimmy.'),
  {v:'rowboat',a:[620,12],b:[290,12],d:7,id:'rb',stay:1},S_('sit',3,'...expecting anyone?'),GS('sandra',"Oh no. That's Gary."),{wait:3},
  GU('gary',{x:278,f:-1,to:150,face:-1,then:'cross'}),GW('gary'),GU('sandra',{pose:'stand'}),S_('startled',1,'Gary?!'),
- GS('gary','Sandra. The airline gave us a voucher. Come on.'),GS('sandra','He found me. ...Brilliant.'),S_('stand',2.5,'Husband, is it?'),
+ GS('gary','Sandra. The airline gave us a voucher. Come on.',3,'sting'),GS('sandra','He found me. ...Brilliant.'),S_('stand',2.5,'Husband, is it?'),
  GU('gary',{to:280}),GU('sandra',{to:282}),S_('wave',3,'Keep the... sand heart.'),GW('sandra'),GX('gary'),GX('sandra'),
- {vm:'rb',b:[680,12],d:8},S_('slump',4,'Story of my life. Even my island has an ex.'),{vx:'wk',wait:.01},{vx:'rb',wait:.01}]);
+ {vm:'rb',b:[680,12],d:8},S_('slump',4,'Story of my life. Even my island has an ex.',{snd:'sad@2'}),{vx:'wk',wait:.01},{vx:'rb',wait:.01}]);
 gagF('leader','r','day',()=>[{w:-30},S_('stand',1,'',{f:1}),{v:'leader',a:[-620,-230],b:[620,-170],d:7,arc:50,s:'BEHOLD, ISLAND! ADMIRE MY HAIRCUT!',sd:3.5},
  S_('lookup',3.5,'...',{f:-1}),S_('startled',1,'!'),S_('lookup',2.5,'Was that a man riding a rocket?',{f:1}),{v:'boom',a:[470,-40],b:[470,-40],d:2,sc:.7,nobob:1},
  S_('cross',3,'"Test successful," apparently.'),S_('stand',3,'Nice haircut, mind.')]);
@@ -1156,7 +1156,7 @@ gagF('protest','u','day',()=>[{w:180},{v:'protestboat',a:[-470,-28],b:[620,-28],
  S_('point',3,'Me? I live on a pile of SAND.'),{vs:'pb',s:'YOUR PALM TREE IS PROBLEMATIC!'},{wait:3},S_('facepalm',3,"It's carbon NEGATIVE, love."),
  {vs:'pb',s:'DO BETTER!'},{wait:2.5},S_('wave',3,'Mind the sharks!'),S_('cross',3.5,'Smallest carbon footprint in the hemisphere and I still get shouted at.')]);
 gagF('oil','r','day',()=>[{w:150},S_('crouch',3,'Right. New toilet hole...',{f:1,h:'stick'}),{v:'gusher',a:[176,gy(176)],b:[176,gy(176)],d:1,stay:1,id:'oil',front:1,nobob:1,sc:1.7},
- S_('startled',1.2,'!!!',{h:0}),{w:105,run:1},S_('dance',3.5,"OIL! I'm RICH! Jimmy Castaway, oil baron!",{f:1}),
+ S_('startled',1.2,'!!!',{h:0}),{w:105,run:1},S_('dance',3.5,"OIL! I'm RICH! Jimmy Castaway, oil baron!",{snd:'strut,till@.3',f:1}),
  {v:'warship',a:[560,-40],b:[300,-40],d:8,id:'ws',stay:1,sc:.7},{v:'plane',a:[-620,-230],b:[620,-210],d:10,txt:'FREEDOM DELIVERY'},
  S_('lookout',3.5,'...well, that was quick.',{f:1}),S_('scratch',3,"Never been this popular."),{w:150},S_('crouch',3,'Nope. Nothing here. Just sand.',{f:1}),
  {vx:'oil',wait:.01},S_('wave',3,'False alarm, lads!'),{vm:'ws',b:[660,-40],d:10},S_('cross',3.5,'Democracy: delivered, then returned to sender.')]);
@@ -1166,14 +1166,14 @@ gagF('greatwhite','r','day',()=>[{w:205},S_('fish',5,'Come on. Something decent 
 gagF('mermaid','r','dayeve',()=>[{w:190},S_('stand',1,'',{f:1}),{v:'mermaid',a:[300,14],b:[300,14],d:1,id:'mm',stay:1,front:1,nobob:1,sc:1.7,s:'Hello, sailor.',sd:3},
  S_('lookout',3,'...'),S_('startled',1,'!'),S_('scratch',3,"I've been out here too long."),{vs:'mm',s:"I'm real, silly."},{wait:3},
  S_('bow',2.5,'Jimmy. Castaway. Very single.'),{vs:'mm',s:'Can you breathe underwater?'},{wait:3},S_('stand',2.5,'...no.'),
- {vs:'mm',s:'Ah. Deal breaker.'},{wait:2.5},{fx:'splash'},{vx:'mm',wait:.01},S_('slump',3.5,'Even the fish have standards.')]);
+ {vs:'mm',s:'Ah. Deal breaker.'},{wait:2.5},{fx:'splash'},{vx:'mm',wait:.01},S_('slump',3.5,'Even the fish have standards.',{snd:'sad@1.2'})]);
 gagF('narcosub','r','dayeve',()=>[{w:-150},S_('sit',1,'',{f:1}),{v:'narcosub',a:[620,8],b:[290,8],d:9,id:'ns',stay:1,front:1},S_('sit',4,'Funny-looking whale.'),{wait:5},
  S_('crouch',2.5,'Shh. Act natural, Jimmy.'),GU('smug1',{x:272,f:-1,to:150,hold:'parcel'}),GU('smug2',{x:284,f:-1,to:178}),GW('smug1'),
  GU('smug1',{pose:'crouch'}),GU('smug2',{pose:'crouch'}),GS('smug2','Nobody lives here, right?'),S_('crouch',3,'(Nobody. Definitely nobody.)'),
  {v:'mound',a:[156,gy(156)],b:[156,gy(156)],d:1,stay:1,id:'md',front:1,nobob:1},GU('smug1',{hold:null,pose:'stand'}),GU('smug2',{pose:'stand'}),GS('smug1','Back for it next month.'),
  GU('smug1',{to:276}),GU('smug2',{to:282}),GW('smug2'),GX('smug1'),GX('smug2'),{vm:'ns',b:[680,8],d:9},S_('crouch',2,''),
  {w:132},S_('crouch',3,'Finders keepers...',{f:1,h:'stick'}),{vx:'md',wait:.01},S_('hold',2.5,'"100% COLOMBIAN"...',{h:'parcel'}),S_('read',2.5,'...'),
- S_('stand',2.5,"...it's COFFEE!",{h:'coffee'}),S_('jacks',3,'GOOD MORNING EVERYONE!',{h:0}),{w:-150,run:1},{w:180,run:1},S_('dance',3,'I can hear COLOURS!'),
+ S_('stand',2.5,"...it's COFFEE!",{h:'coffee'}),S_('jacks',3,'GOOD MORNING EVERYONE!',{snd:'boing,boing@1,boing@2',h:0}),{w:-150,run:1},{w:180,run:1},S_('dance',3,'I can hear COLOURS!'),
  S_('juggle',2.5,'I reorganised the sand! ALPHABETICALLY!',{h:'juggle'}),S_('lie',4,'...I may never sleep again.',{h:0}),{vx:'ns',wait:.01}]);
 gagF('fatfish','u','day',()=>{const grow=(a,b)=>(p)=>{J.fat=a+(b-a)*p};return[{w:60},S_('hold',3,'Fish for breakfast.',{f:1,h:'fish',f:grow(0,.25)}),
  S_('hold',3,'Fish for lunch.',{f:grow(.25,.5)}),S_('hold',3,'Fish for dinner.',{f:grow(.5,.75)}),S_('hold',3,'Fish for... pudding?',{f:grow(.75,1)}),
@@ -1197,17 +1197,17 @@ gag('butterfly','c','day',[{v:'butterfly',a:[-300,-120],b:[200,-60],d:8,id:'b'},
 gag('book','c','any',[{w:-20},{p:'sit',d:.6,f:1},S_('read',4,'Book club pick: "Learning to Let Go".',{h:'book'}),S_('read',4,'Fell asleep on page two. Classic.'),S_('sit',1,'',{h:0})]);
 gag('coffee','c','day',[{w:60},{p:'sit',d:.6,f:1},S_('drink',4,'No coffee until I have had my coffee.',{h:'coffee'}),S_('sit',2,'Decaf? In THIS economy?')]);
 gag('tan','c','day',[{w:0},S_('lie',6,'Just resting my eyes.'),{crab:20},S_('lie',3,'I was not asleep. I was thinking.')]);
-gag('yoga','c','day',[{w:-10},S_('yoga',5,'Inner peace...',{f:1}),S_('startled',.8,'Whoa!'),S_('stand',2,'Knees say no.')]);
-gag('squats','c','day',[{w:30},S_('squat',5,'Leg day!',{f:1}),S_('lie',3,'Legs have gone.')]);
+gag('yoga','c','day',[{w:-10},S_('yoga',5,'Inner peace...',{snd:'harp',f:1}),S_('startled',.8,'Whoa!'),S_('stand',2,'Knees say no.',{snd:'crack'})]);
+gag('squats','c','day',[{w:30},S_('squat',5,'Leg day!',{f:1}),S_('lie',3,'Legs have gone.',{snd:'thud'})]);
 gag('telescope','c','day',[{w:212},S_('scope',3,'Land ho!',{f:1,h:'scope'}),S_('scope',3,'...no, a cloud.'),S_('slump',2,'',{h:0})]);
 gag('crabchat','c','any',[{w:0},{crab:28},S_('crouch',3,'What do you think, Pinch?',{f:1}),S_('crouch',2.5,'...'),S_('stand',2,'Fair point.')]);
 gag('sos','c','day',[{w:-60},S_('crouch',4,'S... O... S...',{f:1}),{sand:'SOS'},S_('admire',3,'That should do it.'),S_('lookout',3)]);
-gag('beachball','c','day',[{v:'beachball',a:[540,24],b:[250,8],d:8,id:'bb',stay:1},{w:200},S_('lookout',2,'A ball!',{f:1}),{w:236},S_('throw',.9,'',{f:1}),{vm:'bb',b:[600,-200],d:2},S_('admire',2,'GOAL!')]);
+gag('beachball','c','day',[{v:'beachball',a:[540,24],b:[250,8],d:8,id:'bb',stay:1},{w:200},S_('lookout',2,'A ball!',{f:1}),{w:236},S_('throw',.9,'',{f:1}),{vm:'bb',b:[600,-200],d:2},S_('admire',2,'GOAL!',{snd:'applause@.4'})]);
 gag('duck','c','day',[{v:'duck',a:[560,-34],b:[-560,-34],d:26,big:2},{w:150},S_('lookout',4,'Is that... a duck?',{f:1}),S_('scratch',3,'Someone will be claiming that on expenses.')]);
 gag('turtle','c','day',[{v:'turtle',a:[-560,22],b:[560,22],d:24},{w:-200},S_('crouch',3,'Slow and steady. Like the M25.',{f:-1}),S_('stand',2)]);
 gag('paperplane','c','day',[{v:'paperplane',a:[-560,-260],b:[60,-6],d:6,id:'pp',stay:1},S_('lookup',4,'?'),{w:40},S_('crouch',.6,'',{f:1}),{vx:'pp'},S_('read',3,'Junk mail.',{h:'letter'}),S_('stand',1,'',{h:0})]);
 gag('kite','c','day',[{w:120},{v:'kite',a:[130,-60],b:[260,-300],d:5,id:'k',stay:1,tether:1},S_('lookup',8,'Wheee!',{f:1,h:'string'}),{vm:'k',b:[700,-500],d:3},S_('slump',3,'Goodbye, Kevin the kite.',{h:0})]);
-gag('juggle','c','day',[{w:40},S_('juggle',6,'Ta-daaa!',{f:1,h:'juggle'}),S_('bow',2,'Thank you, thank you.',{h:0})]);
+gag('juggle','c','day',[{w:40},S_('juggle',6,'Ta-daaa!',{f:1,h:'juggle'}),S_('bow',2,'Thank you, thank you.',{snd:'applause@.5',h:0})]);
 gag('sweep','c','day',[{w:-100},S_('sweep',3,'Spring cleaning.',{f:1,h:'broom'}),{w:100},S_('sweep',3,'Sand everywhere. Again.'),S_('stand',1,'',{h:0})]);
 gag('stretch','c','day',[S_('stretch',3,'Big day of nothing ahead.'),S_('scratch',2)]);
 gag('tally','c','day',[{w:PALM+26},S_('carve',3,'Day 4,012.',{f:-1}),{tally:1},S_('admire',2,'Or 4,013.')]);
@@ -1218,7 +1218,7 @@ gag('mallow','c','eve',[{w:FIRE-64},{fx:'flare'},{p:'sit',d:1,f:1},S_('write',4,
 gag('rowboat','c','day',[{v:'rowboat',a:[560,-30],b:[-560,-30],d:24,s:'*click* *click*',sd:4},{w:160},S_('pose',4,'No autographs!',{f:1}),S_('stand',3)]);
 gag('surfer','c','day',[{v:'surfer',a:[-560,28],b:[560,28],d:9},{w:-190},S_('lookout',3,'Show-off.',{f:-1}),S_('cross',2)]);
 gag('swimmer','c','day',[{v:'swimmer',a:[560,24],b:[-560,24],d:26,s:'Lovely day for it!',sd:4},{w:200},S_('wave',3,'Want to swap?',{f:1}),S_('stand',3)]);
-gag('crate','c','day',[{v:'crate',a:[540,22],b:[262,6],d:9,id:'c',stay:1},{w:225},S_('lookout',2,'Supplies!',{f:1}),S_('crouch',2,'',{f:1}),{vx:'c'},S_('hold',3,'Fifty left boots.',{h:'boot'}),S_('slump',2,'',{h:0})]);
+gag('crate','c','day',[{v:'crate',a:[540,22],b:[262,6],d:9,id:'c',stay:1},{w:225},S_('lookout',2,'Supplies!',{f:1}),S_('crouch',2,'',{f:1}),{vx:'c'},S_('hold',3,'Fifty left boots.',{snd:'wah@1.4',h:'boot'}),S_('slump',2,'',{h:0})]);
 gag('lifering','c','day',[{v:'lifering',a:[540,22],b:[300,12],d:8,id:'l',stay:1},{w:225},S_('lookout',3,"Thanks, I'm fine.",{f:1}),{vm:'l',b:[560,20],d:6},S_('stand',2)]);
 gag('pelican','c','day',[{v:'pelican',a:[-560,-160],b:[560,-200],d:10,fish:1},S_('lookup',4,'Even he has dinner.'),S_('slump',2)]);
 gag('race','c','day',[{w:-200},{crab:-190},S_('crouch',1.5,'Ready, Pinch?',{f:1}),{crab:220},{w:210,run:1},S_('slump',2.5,'Rematch!')]);
@@ -1233,12 +1233,12 @@ gag('weather','c','day',[{w:-20},S_('point',3,"Bright spells, with a chance of r
 gag('echo','c','day',[{w:-210},S_('wave',2,'HELLO?',{f:-1}),S_('stand',2.5,'...'),S_('slump',2,'Even the echo left me on read.')]);
 gag('radio','c','day',[{w:90},S_('crouch',4,'Coconut radio...',{f:1,snd:'clonk@1.5,clonk@2.8'}),S_('phone',3.4,'Kshhhh-BWEEEE-dingdingding... connected!',{h:'radio',snd:'modem@.1',hush:1}),S_('slump',2.6,'...Mum has picked up the phone downstairs.',{h:0,snd:'hangup'})]);
 gag('clouds','c','day',[{w:0},S_('lie',6,'That one looks like my pension.'),S_('lie',3,'...it is drifting away too.')]);
-gag('airguitar','c','any',[{w:30},S_('juggle',4,'*epic guitar solo*',{f:1}),S_('bow',2,'Thank you, Pinch!')]);
-gag('joke','c','any',[{w:0},{crab:40},S_('point',3,'Why did the crab never share? Shellfish.',{f:1}),S_('stand',2.5,'...'),{crab:-200},S_('slump',2,'I will be here all week. And all year.')]);
+gag('airguitar','c','any',[{w:30},S_('juggle',4,'*epic guitar solo*',{f:1}),S_('bow',2,'Thank you, Pinch!',{snd:'applause@.3'})]);
+gag('joke','c','any',[{w:0},{crab:40},S_('point',3,'Why did the crab never share? Shellfish.',{snd:'rimshot@2.3',f:1}),S_('stand',2.5,'...',{snd:'crickets'}),{crab:-200},S_('slump',2,'I will be here all week. And all year.')]);
 gag('tinyboat','c','day',[{w:225},S_('crouch',2,'Go, little one!',{f:1}),{v:'tinyboat',a:[262,10],b:[560,30],d:14},S_('wave',3),S_('admire',3,'The navy grows.')]);
 gag('taxi','c','day',[{v:'gull',a:[-560,-200],b:[560,-220],d:9},S_('wave',3,'TAXI!'),S_('slump',2,'Off duty.')]);
 gag('hiccups','c','any',[{w:20},S_('hiccup',5,'Hic!',{f:1}),S_('cross',2,'Hic.')]);
-gag('steps','c','day',[{w:-225},{w:225},S_('scratch',2.5,'Hit my 10,000 steps. Took eleven laps.',{f:1})]);
+gag('steps','c','day',[{w:-225},{w:225},S_('scratch',2.5,'Hit my 10,000 steps. Took eleven laps.',{snd:'ping',f:1})]);
 gag('watch','c','day',[S_('point',2,'',{f:1}),S_('lookout',2.5,'Late for nothing. Again.')]);
 gag('sword','c','day',[{w:40},S_('sword',5,'En garde, palm tree!',{f:-1,h:'stick'}),S_('bow',2,'You fought well.',{h:0})]);
 gag('signopen','c','day',[{w:-160},S_('crouch',2,'',{f:-1}),{sign:'OPEN'},S_('admire',2.5,'Open for business.')]);
@@ -1252,7 +1252,7 @@ gag('hotair','u','day',[{v:'hotair',a:[-560,-140],b:[560,-190],d:26,arc:12},{v:'
 gag('newsheli','u','day',[{v:'heli',a:[560,-200],b:[300,-190],d:5,id:'h',stay:1},S_('lookout',3,'',{f:1}),S_('pose',3,'Get my good side. Both are bad.'),{vm:'h',b:[-600,-260],d:6},S_('slump',2,'Fifteen minutes of fame. Make that fifteen seconds.')]);
 gag('iceberg','u','day',[{v:'iceberg',a:[560,-34],b:[-560,-34],d:30},{w:180},S_('lookout',4,"That's... not normal.",{f:1}),S_('wave',3,'Bye, penguin!')]);
 gag('neighbour','u','day',[{w:-226},S_('crouch',1,'',{f:-1}),S_('read',3,'"Help, I am on an island too."',{h:'letter'}),S_('admire',2,'Neighbours!',{h:0})]);
-gag('chest','u','day',[{v:'chest',a:[540,20],b:[262,6],d:8,id:'t',stay:1},{w:230},S_('crouch',2,'Treasure!!',{f:1}),{vx:'t'},S_('read',3,'"IOU."',{h:'letter'}),S_('facepalm',2,'',{h:0})]);
+gag('chest','u','day',[{v:'chest',a:[540,20],b:[262,6],d:8,id:'t',stay:1},{w:230},S_('crouch',2,'Treasure!!',{f:1}),{vx:'t'},S_('read',3,'"IOU."',{snd:'wah@1.1',h:'letter'}),S_('facepalm',2,'',{h:0})]);
 gag('pirates','u','day',[{v:'pirate',a:[560,-38],b:[-560,-38],d:28},{w:PALM+30,run:1},S_('cross',6,'Nope. Not today.',{f:1}),S_('lookout',3)]);
 gag('yachtparty','u','day',[{v:'yacht',a:[-560,-34],b:[560,-34],d:20,s:'♪ untz untz untz ♪',sd:6},{w:-100},S_('fist',3,'KEEP IT DOWN!',{f:1}),S_('cross',3)]);
 gag('seal','u','day',[{v:'seal',a:[300,8],b:[30,-30],d:6,id:'se',stay:1,front:1,nobob:1},{w:-140},S_('lookout',3,'',{f:1}),S_('slump',3,'That was my spot.'),{vm:'se',b:[320,8],d:5},S_('stand',2)]);
@@ -1261,12 +1261,12 @@ gag('snow','u','any',[{fx:'snow',d:14},S_('lookup',3,'Snow? HERE?!'),S_('dance',
 gag('rainbow','u','day',[{fx:'rain',d:5},S_('umbrella',5,'',{h:'leaf'}),{fx:'rainbow',d:14},S_('lookup',3,'Ooh.',{h:0}),S_('scope',3,'Pot of gold, where are you?',{h:'scope'}),S_('stand',1,'',{h:0})]);
 gag('storm','u','dusk',[{fx:'lightning',d:8},{fx:'rain',d:8},S_('startled',.8,'!'),{w:PALM+30,run:1},S_('cross',5,"I'll take that as a no."),S_('stand',1)]);
 gag('gift','u','any',[{w:0},S_('stand',1),{crab:16},S_('crouch',2,'For me?',{f:1}),S_('hold',3,'Pinch, you shouldn\'t have!',{h:'shell'}),S_('stand',1,'',{h:0})]);
-gag('egg','u','day',[{w:212},S_('crouch',3,'Phew, what a scorcher. Egg time.',{f:1,h:'egg'}),S_('crouch',3,'Breakfast is served.',{h:0})]);
-gag('phone','u','day',[{w:-200},S_('crouch',1,'',{f:-1}),S_('read',3,'A phone!',{h:'phone'}),S_('read',3,'No signal. 3% battery.'),S_('slump',2,'',{h:0})]);
-gag('vr','u','any',[{w:20},S_('lookout',4,'Ah, a virtual island.',{f:1,h:'vr'}),S_('lookout',3,'...with one palm tree.'),S_('stand',1,'',{h:0})]);
+gag('egg','u','day',[{w:212},S_('crouch',3,'Phew, what a scorcher. Egg time.',{snd:'sizzle@1.4',f:1,h:'egg'}),S_('crouch',3,'Breakfast is served.',{h:0})]);
+gag('phone','u','day',[{w:-200},S_('crouch',1,'',{f:-1}),S_('read',3,'A phone!',{h:'phone'}),S_('read',3,'No signal. 3% battery.',{snd:'beeps@1.6'}),S_('slump',2,'',{h:0})]);
+gag('vr','u','any',[{w:20},S_('lookout',4,'Ah, a virtual island.',{snd:'zap',f:1,h:'vr'}),S_('lookout',3,'...with one palm tree.'),S_('stand',1,'',{h:0})]);
 gag('satellite','u','night',[{v:'satellite',a:[-560,-330],b:[560,-300],d:20},S_('lie',6,'Hello, internet.'),S_('lie',4)]);
 gag('paddle','u','day',[{v:'kayak',a:[-560,-34],b:[560,-34],d:22},{w:-190},S_('admire',3,'Lovely core strength.',{f:-1}),S_('stand',2)]);
-gag('flamingo','u','day',[{v:'flamingo',a:[560,24],b:[290,18],d:7,id:'f',stay:1},{w:236,run:1},S_('point',2,'My yacht!',{f:1}),{vm:'f',b:[600,26],d:6},S_('slump',3,'My yacht...')]);
+gag('flamingo','u','day',[{v:'flamingo',a:[560,24],b:[290,18],d:7,id:'f',stay:1},{w:236,run:1},S_('point',2,'My yacht!',{f:1}),{vm:'f',b:[600,26],d:6},S_('slump',3,'My yacht...',{snd:'wah@1.1'})]);
 gag('kevin','u','any',[{w:-20},{p:'sit',d:.6,f:1},S_('hold',3,'Kevin agrees with me.',{h:'kevin'}),S_('hold',3,"Don't you, Kevin?"),S_('sit',2,'Kevin is a coconut.',{h:0})]);
 gag('booster','u','day',[{v:'booster',a:[320,-400],b:[320,-34],d:6,ease:1,stay:1,id:'bo',nobob:1},S_('lookout',4,'',{f:1}),S_('cross',3,'Showing off now.'),{vx:'bo'}]);
 gag('signclosed','u','day',[{w:-160},S_('crouch',2,'',{f:-1}),{sign:'NO VACANCIES'},S_('admire',2.5,'Exclusive.')]);
@@ -1275,48 +1275,48 @@ gag('selfie','u','day',[{w:100},S_('phone',3,'Island selfie!',{f:1,h:'phone'}),S
 gag('ufo','r','night',[{v:'ufo',a:[600,-320],b:[180,-200],d:5,id:'u',stay:1,ease:1},S_('lookup',3,'...',{f:1}),{crab:180},{vm:'u',b:[180,-200],d:.1},S_('startled',.8,'PINCH!'),S_('lookup',4,'Did you see that?!'),{vm:'u',b:[-700,-400],d:4},S_('scratch',3,'No one will believe me.')]);
 gag('serpent','r','day',[{v:'serpent',a:[600,-40],b:[-600,-40],d:24},{w:150},S_('lookout',4,'',{f:1}),S_('cross',4,"I'm not telling anyone.")]);
 gag('meteors','r','night',[{fx:'meteors'},{w:0},S_('lie',8,'Make a hundred wishes.'),S_('lie',3)]);
-gag('rescue','r','day',[{v:'yacht',a:[560,-34],b:[330,-30],d:8,id:'r',stay:1,ease:1},{w:200,run:1},S_('wave',3,"I'M SAVED!",{f:1}),{vs:'r',s:'Wrong island, sorry!'},S_('stand',2.5),{vm:'r',b:[-600,-34],d:12},S_('slump',4,'...wrong island.')]);
+gag('rescue','r','day',[{v:'yacht',a:[560,-34],b:[330,-30],d:8,id:'r',stay:1,ease:1},{w:200,run:1},S_('wave',3,"I'M SAVED!",{f:1}),{vs:'r',s:'Wrong island, sorry!'},S_('stand',2.5),{vm:'r',b:[-600,-34],d:12},S_('slump',4,'...wrong island.',{snd:'sad@1'})]);
 gag('eclipse','r','day',[{fx:'eclipse',d:12},S_('lookup',4,'Spooky.'),S_('cross',4,'Do not look at the sun, Pinch.'),S_('stand',2)]);
-gag('waterspout','r','day',[{v:'spout',a:[560,-38],b:[-560,-38],d:26,nobob:1},{w:PALM+30,run:1},S_('cross',5,'Stay calm, stay calm.',{f:1}),S_('stand',2)]);
+gag('waterspout','r','day',[{v:'spout',a:[560,-38],b:[-560,-38],d:26,nobob:1},{w:PALM+30,run:1},S_('cross',5,'Stay calm, stay calm.',{snd:'gasp,gasp@1.4',f:1}),S_('stand',2)]);
 gag('parrot','r','day',[{v:'parrot',a:[-560,-200],b:[0,-140],d:5,id:'pa',stay:1,ease:1},S_('lookup',3,'A parrot?!'),{vs:'pa',s:'Pieces of coconut!'},S_('admire',3),{vm:'pa',b:[600,-260],d:5},S_('wave',2,'Come back!')]);
 gag('castaway2','r','day',[{v:'raft',a:[-560,-34],b:[560,-34],d:24,s:'Morning, neighbour!',sd:4},{w:-180},S_('wave',4,'Hello!',{f:-1}),S_('cross',3,'Get your own island.')]);
-gag('fanmail','r','day',[{v:'crate',a:[540,22],b:[262,6],d:8,id:'fm',stay:1},{w:225},S_('crouch',2,'',{f:1}),{vx:'fm'},S_('read',3,'Fan mail?!',{h:'letter'}),S_('dance',3,"I'm FAMOUS!",{h:0})]);
+gag('fanmail','r','day',[{v:'crate',a:[540,22],b:[262,6],d:8,id:'fm',stay:1},{w:225},S_('crouch',2,'',{f:1}),{vx:'fm'},S_('read',3,'Fan mail?!',{h:'letter'}),S_('dance',3,"I'm FAMOUS!",{snd:'strut,applause@.3',h:0})]);
 gag('sleigh','r','night',[{v:'sleigh',a:[-600,-300],b:[600,-340],d:14},S_('lookup',4,'',{f:1}),S_('wave',3,"I've been good!")],{m:11});
 /* ---- satirical ---- */
 gag('developer','u','day',[{v:'rowboat',a:[560,22],b:[290,14],d:7,id:'dv',stay:1,s:'Love what you have done with the place.',sd:3.5},{w:220},S_('lookout',3.5,'',{f:1}),{vs:'dv',s:'LUXURY FLATS. From only £650,000.'},S_('cross',3),{sign:'SOLD'},S_('facepalm',3,'I live here!'),{vm:'dv',b:[600,22],d:7},{sign:"JIMMY'S"},S_('stand',1)]);
 gag('tax','u','day',[{v:'taxboat',a:[560,22],b:[290,14],d:7,id:'tx',stay:1},{w:220},S_('wave',2,'A visitor!',{f:1}),{vs:'tx',s:'Your self-assessment is 12 years late.'},S_('startled',.8,'!'),{w:PALM+30,run:1},S_('cross',3,'Nobody here but us coconuts.'),{vm:'tx',b:[600,22],d:6}]);
 gag('megayacht','u','day',[{v:'bigyacht',a:[-600,-40],b:[600,-40],d:30,s:'It has a smaller yacht inside.',sd:4},{w:-150},S_('lookout',4,'',{f:-1}),S_('scratch',3,'Is that a yacht for his yacht?'),S_('slump',2,'I have a log.')]);
 gag('jimmycoin','u','day',[{v:'raft',a:[-560,22],b:[560,22],d:16,s:'Buy JIMMYCOIN! To the moon!',sd:5},{w:-150},S_('lookout',3,'',{f:-1}),S_('cross',3,'I am the Jimmy.'),S_('scratch',2,'Where is my cut?')]);
-gag('subscription','u','day',[{w:-160},S_('lookout',1.5,'',{f:-1}),{sign:'PAY TO STAY'},S_('read',3,'Island+ now costs 3 coconuts a month.'),S_('fist',2.5,'I was here FIRST!'),{sign:"JIMMY'S"}]);
+gag('subscription','u','day',[{w:-160},S_('lookout',1.5,'',{f:-1}),{sign:'PAY TO STAY'},S_('read',3,'Island+ now costs 3 coconuts a month.',{snd:'till@2'}),S_('fist',2.5,'I was here FIRST!'),{sign:"JIMMY'S"}]);
 gag('aibot','u','any',[{w:0},{p:'sit',d:.6,f:1},S_('hold',3,'Hey Coconut, how do I get home?',{h:'kevin'}),S_('hold',3,'"Great question! Have you tried a boat?"'),S_('facepalm',2,'',{h:0})]);
 gag('selfdrive','u','day',[{v:'yacht',a:[560,-30],b:[300,-20],d:6,id:'sd',stay:1,ease:1,s:'AUTOPILOT ENGAGED',sd:3},{w:200},S_('lookout',2,'',{f:1}),{vs:'sd',s:'Recalculating... recalculating...'},S_('scratch',3),{vm:'sd',b:[600,-36],d:7},S_('cross',2,'Even the boats are lost.')]);
 gag('influencer','u','day',[{v:'jetski',a:[560,22],b:[300,16],d:4,id:'in',stay:1,ease:1},{w:225},{vs:'in',s:'OMG a REAL castaway! Do a pose, babe!'},S_('pose',3,'',{f:1}),{vs:'in',s:'Ew, no signal. Bye!'},S_('stand',1),{vm:'in',b:[620,22],d:3},S_('slump',2,'Was it the beard?')]);
-gag('meeting','c','day',[{w:0},S_('phone',3,'Sorry, you are on mute.',{f:1,h:'kevin'}),S_('phone',3,'Could you all see my screen?'),S_('slump',2,'This meeting could have been a bottle.',{h:0})]);
+gag('meeting','c','day',[{w:0},S_('phone',3,'Sorry, you are on mute.',{snd:'ping',f:1,h:'kevin'}),S_('phone',3,'Could you all see my screen?'),S_('slump',2,'This meeting could have been a bottle.',{h:0})]);
 /* ---- grown-up life ---- */
-gag('back','c','day',[{w:60},S_('crouch',1.2,'Ooh, a shell.',{f:1}),S_('crouch',2.5,'Oh. Oh no. My back.'),S_('slump',3,'I live here now.'),S_('stand',1,'Ooof.')]);
+gag('back','c','day',[{w:60},S_('crouch',1.2,'Ooh, a shell.',{f:1}),S_('crouch',2.5,'Oh. Oh no. My back.',{snd:'crack'}),S_('slump',3,'I live here now.'),S_('stand',1,'Ooof.')]);
 gag('replyall','c','day',[{w:-226},S_('crouch',1,'',{f:-1}),S_('read',3.5,'"RE: RE: RE: Please stop replying all."',{h:'letter'}),S_('facepalm',2.5,'Even out here.',{h:0})]);
 gag('whyhere','c','day',[{w:PALM+40},S_('stand',1.2,'',{f:-1}),S_('scratch',3,'What did I come over here for?'),{w:120},S_('cross',2,'...')]);
 gag('armslength','c','day',[{w:-20},S_('read',2.5,'',{f:1,h:'letter'}),S_('point',3,'I need longer arms.'),S_('stand',1,'',{h:0})]);
 gag('floppy','u','day',[{w:-226},S_('crouch',1,'',{f:-1}),S_('hold',3.5,'A floppy disk! 1.44 megabytes!',{h:'paper'}),S_('admire',3,'The youth of today will never know.',{h:0})]);
-gag('mumtext','c','day',[{w:0},S_('phone',3,'Mum texted "Ok."',{f:1,h:'phone'}),S_('read',3,'Just "Ok." Full stop. Is she angry?'),S_('slump',2,'',{h:0})]);
-gag('tamagotchi','u','any',[{w:-20},{p:'sit',d:.6,f:1},S_('hold',3,'My Tamagotchi died in 1998.',{h:'phone'}),S_('hold',3,'I am still not over it.'),S_('sit',1,'',{h:0})]);
+gag('mumtext','c','day',[{w:0},S_('phone',3,'Mum texted "Ok."',{snd:'ping',f:1,h:'phone'}),S_('read',3,'Just "Ok." Full stop. Is she angry?'),S_('slump',2,'',{h:0})]);
+gag('tamagotchi','u','any',[{w:-20},{p:'sit',d:.6,f:1},S_('hold',3,'My Tamagotchi died in 1998.',{snd:'beeps@1.5',h:'phone'}),S_('hold',3,'I am still not over it.'),S_('sit',1,'',{h:0})]);
 gag('mixtape','c','eve',[{w:FIRE-64},{p:'sit',d:1,f:1},S_('uke',7,'Making Pinch a mixtape. Side B is all ballads.')]);
-gag('holdmusic','u','day',[{w:20},S_('phone',3,'"Your call is important to us."',{f:1,h:'radio'}),{wait:3},S_('lie',3,'Day three on hold.',{h:0})]);
+gag('holdmusic','u','day',[{w:20},S_('phone',3,'"Your call is important to us."',{snd:'static,theend@2.4',f:1,h:'radio'}),{wait:3},S_('lie',3,'Day three on hold.',{snd:'crickets@.9',h:0})]);
 gag('thermostat','c','day',[{w:0},S_('fan',3,'Who touched the thermostat?',{f:1,h:'fan'}),S_('lookup',2.5,'Oh. The sun.',{h:0})]);
 gag('teambuild','c','day',[{w:214},S_('fish',4,'Twelve hours of fishing.',{f:1}),S_('fish',3,'Still better than a team-building day.')]);
-gag('sandcar','u','day',[{w:140},S_('crouch',5,'Midlife crisis. Cheaper than a Porsche.',{f:1}),{sand:'VROOM'},S_('admire',3,'Nought to sixty in never.')]);
-gag('getup','c','any',[{w:0},{p:'sit',d:2,f:1},S_('stand',2,'Hnnnngh. Oof.'),S_('cross',2,'Every time.')]);
+gag('sandcar','u','day',[{w:140},S_('crouch',5,'Midlife crisis. Cheaper than a Porsche.',{f:1}),{sand:'VROOM'},S_('admire',3,'Nought to sixty in never.',{snd:'parp@1.6'})]);
+gag('getup','c','any',[{w:0},{p:'sit',d:2,f:1},S_('stand',2,'Hnnnngh. Oof.',{snd:'crack@.3'}),S_('cross',2,'Every time.')]);
 gag('gym','c','day',[{w:0},S_('squat',2,'One...',{f:1}),S_('lie',3,'Paid for the whole year. Went once.')]);
 /* ---- legendary ---- */
-gag('nessie','l','day',[{w:150},{v:'nessie',a:[430,-36],b:[330,-36],d:16,nobob:1,sc:1.5,snd:'splash,surface@.2,pipes@.6'},S_('lookout',2.5,'...',{f:1}),S_('startled',.8,'!!!',{snd:'sting'}),S_('phone',3,'Camera, camera, CAMERA!',{h:'phone',snd:'shutter@1.7,shutter@2.1,shutter@2.4'}),S_('read',3,'...it is blurry.',{snd:'wah@1.2'}),S_('slump',3,'Nobody will EVER believe this.',{h:0})]);
+gag('nessie','l','day',[{w:150},{v:'nessie',a:[430,-36],b:[330,-36],d:16,nobob:1,sc:1.5},S_('lookout',2.5,'...',{f:1}),S_('startled',.8,'!!!',{snd:'sting'}),S_('phone',3,'Camera, camera, CAMERA!',{h:'phone',snd:'shutter@1.7,shutter@2.1,shutter@2.4'}),S_('read',3,'...it is blurry.',{snd:'wah@1.2'}),S_('slump',3,'Nobody will EVER believe this.',{h:0})]);
 gag('nessiewave','l','dusk',[{w:200},{v:'nessie',a:[-430,-36],b:[-330,-36],d:14,nobob:1,sc:1.5},S_('lookout',3,'',{f:-1}),S_('wave',3,'Evening, Nessie!'),S_('stand',4,'Long way from home, isn\'t she?')]);
 gag('armada','l','day',[...Array.from({length:12},(_,i)=>({v:'duck',a:[600+i*40,-40+((i*13)%30)],b:[-600+i*40,-40+((i*13)%30)],d:28})),{w:200},S_('lookout',5,'',{f:1}),S_('facepalm',4,"I'm not cleaning that up.")]);
 gag('breach','l','day',[{w:200},{v:'whale',a:[420,10],b:[300,10],d:3,arc:90,front:1,nobob:1},S_('startled',1,'GERALD!',{f:1}),{fx:'splash'},S_('slump',3,'...I am soaked.')]);
 gag('aurora','l','night',[{fx:'aurora',d:22},{w:0},S_('lie',6,"That's... not right."),S_('lie',6,'But it is lovely.')]);
-gag('fullrescue','l','day',[{v:'rowboat',a:[560,24],b:[290,14],d:8,id:'rb',stay:1,ease:1},{w:236,run:1},S_('wave',2,'FINALLY!',{f:1}),{vs:'rb',s:'Sorry, full!'},S_('stand',2),{vm:'rb',b:[600,24],d:9},S_('slump',4,'Home sweet home.')]);
+gag('fullrescue','l','day',[{v:'rowboat',a:[560,24],b:[290,14],d:8,id:'rb',stay:1,ease:1},{w:236,run:1},S_('wave',2,'FINALLY!',{f:1}),{vs:'rb',s:'Sorry, full!'},S_('stand',2),{vm:'rb',b:[600,24],d:9},S_('slump',4,'Home sweet home.',{snd:'wah@1.3'})]);
 gag('fireworks','l','night',[{fx:'fireworks',d:10},{w:0},S_('lookup',6,'For me?!'),S_('wave',4,'Thank you, whoever you are!')]);
 
-let Q=[],cur=null,last='',RECENT=[],SCENE=''; // SCENE: which scene is playing
+let Q=[],cur=null,last='',RECENT=[];
 /* ---------- running story: "Great Jimmy" ----------
    Twelve chapters, one per real day. Progress is kept in localStorage, so a chapter is only
    counted once it has played to the end. Script, characters and props: see STORY.md.
@@ -1343,12 +1343,12 @@ function storyDue(){
  if(STORY.n>=12&&daysSince(STORY.day)>=STORY.rest){STORY.n=0;STORY.run++;saveStory();return 1}
  if(STORY.n<12&&STORY.day!=today())return STORY.n+1;
  return CFG.storyRepeat&&STORY.n&&STORY.day==today()&&T>STORY.replay?STORY.n:0}
-function storySteps(k){const c=CHAPTERS[k-1];STORY.on=k;SCENE='chapter'+k;return[
+function storySteps(k){const c=CHAPTERS[k-1];STORY.on=k;return[
  {p:'stand',d:6.5,start(){P.card={t:T,d:6.5,top:'Chapter '+k,title:c.t,sub:c.r}},f(p,t){if(t>.9&&!this.set){this.set=1;P.st=storyState(k-1);P.sign=P.st.sign;J.x=clearOf(c.x,FIRE-32,FIRE+32);J.f=1;crab.x=c.cx||150;crab.tx=crab.x;crab.wait=3}},end(){P.card=null}},
  ...c.s(),{wait:.01,start(){storyDone(k)}},...(c.z?c.z():[]),{p:'stand',d:1}]}
 const DO=f=>({wait:.01,start:f});
 VIS.coolbox=c=>{c.fillStyle='#2f7fc8';c.fillRect(-10,-14,20,14);c.fillStyle='#fff';c.fillRect(-11,-17,22,4);c.fillStyle='#1f9d57';c.fillRect(-1.2,-11,2.4,8);c.fillRect(-4,-8.2,8,2.4)};
-const SET=o=>DO(()=>{Object.assign(P.st,o);if(o.sign)P.sign=o.sign});
+const SET=o=>DO(()=>{Object.assign(P.st,o);if(o.sign){P.sign=o.sign;SOUND.auto('knock')}});
 const BOAT=(id,v,b)=>{b=b||[296,14];return{v:v||'taxboat',a:[620,b[1]],b,d:7,id,stay:1,ease:1,sc:v?0:1.7}};
 const LAND=(id,x)=>[GU(id,{x:282,f:-1,to:x,face:-1,then:'stand'}),GW(id)];
 const LEAVE=(id,boat)=>[GU(id,{to:284,hold:null}),GW(id),GX(id),{vm:boat,b:[700,14],d:9}];
@@ -1357,34 +1357,34 @@ const CHAPTERS=[
  S_('sit',3.5,STORY.run>1?'Finally. Some peace and quiet.':'Lovely. Not a soul for miles.',{f:1}),
  {v:'gull',a:[-560,-260],b:[-34,-158],d:2.8,id:'sg',stay:1,ease:1},S_('lookup',2.8,'Post? At this hour?'),{vm:'sg',b:[600,-320],d:3},
  S_('read',3,'Brown envelope. Never good.',{h:'letter'}),S_('read',4,'"Lower Wetting Borough Council. FINAL REMINDER."'),
- S_('scratch',3,"I didn't get the first reminder."),S_('read',4,'"Council Tax, Band H. Detached, with sea view."'),S_('fist',2.5,'BAND H?!'),
+ S_('scratch',3,"I didn't get the first reminder."),S_('read',4,'"Council Tax, Band H. Detached, with sea view."'),S_('fist',2.5,'BAND H?!',{snd:'sting'}),
  S_('read',4,'"Your bin day is now every third Tuesday."'),{h:0,crab:22,wait:.01},S_('point',3,'Pinch, have we got a bin?',{f:1}),S_('stand',2.2,'...'),
  {v:'gull',a:[-560,-260],b:[-34,-158],d:2.4,id:'sg',stay:1,ease:1},S_('lookup',2.4,'Another one?'),{vm:'sg',b:[600,-320],d:3},
  S_('read',4.5,'"From 2028, every household pays the £150 TV levy."',{h:'letter'}),S_('scratch',2.5,"I haven't got a telly."),S_('read',3,'"You do not need a telly."'),
- S_('stand',2.5,"I haven't got a PLUG."),S_('read',3,'"You do not need a plug."'),S_('slump',3,'A hundred and fifty quid. For repeats.',{h:0}),
+ S_('stand',2.5,"I haven't got a PLUG."),S_('read',3,'"You do not need a plug."'),S_('slump',3,'A hundred and fifty quid. For repeats.',{snd:'till@1',h:0}),
  S_('cross',3.5,'I shall write a strongly worded letter.'),{w:-160},S_('crouch',3,'',{f:-1}),SET({sign:'NO COLD CALLERS'}),S_('admire',3.5,"There. That'll show them.")]},
 {t:'The Woman from the Council',r:'The council has found the island, and it wants Band H.',x:-10,s:()=>[
  S_('stand',1,'',{f:1}),BOAT('sb'),S_('lookout',4,'Hi-vis. Oh no. It is official.'),{wait:3},...LAND('brenda',78),
  GS('brenda','Brenda. Planning Enforcement.',3),S_('bow',3,'Jimmy. Would you like a cup of tea?'),GS('brenda','I am not allowed to accept gifts.',3),
- S_('hold',2.5,"I've just boiled the coconut.",{h:'tea'}),GS('brenda','...Ooh, go on then.',2.5),S_('stand',.5,'',{h:0}),GU('brenda',{hold:'tea',pose:'hold'}),{wait:1.5},
+ S_('hold',2.5,"I've just boiled the coconut.",{snd:'kettle',h:'tea'}),GS('brenda','...Ooh, go on then.',2.5),S_('stand',.5,'',{h:0}),GU('brenda',{hold:'tea',pose:'hold'}),{wait:1.5},
  GU('brenda',{to:-92,face:1,hold:null}),GW('brenda'),GU('brenda',{pose:'lookout'}),S_('stand',2.5,'...',{f:-1}),GS('brenda','Have you got permission for this tree?',3.5),S_('scratch',3,'It was here when I moved in.'),
  GU('brenda',{to:78,face:-1}),GW('brenda'),S_('stand',.5,'',{f:1}),{crab:34},GS('brenda','And is that crab a listed building?',3),S_('point',2.5,'He is Grade Two, yes.'),
- GU('brenda',{pose:'read',hold:'paper'}),GS('brenda','Island erected without consent. Dear, dear.',3.5),S_('startled',1,'ERECTED?!'),
+ GU('brenda',{pose:'read',hold:'paper'}),GS('brenda','Island erected without consent. Dear, dear.',3.5),S_('startled',1,'ERECTED?!',{snd:'sting'}),
  GS('brenda','It will have to come down.',3),S_('scratch',2.5,'Can I appeal?'),GS('brenda','You can fill in the form.',2.5),
- ...LEAVE('brenda','sb'),S_('read',3.5,'"Allow up to twelve years for a reply."',{h:'paper'}),S_('slump',3.5,'She did drink the tea, though.',{h:0})]},
+ ...LEAVE('brenda','sb'),S_('read',3.5,'"Allow up to twelve years for a reply."',{snd:'paper,crickets@2',h:'paper'}),S_('slump',3.5,'She did drink the tea, though.',{h:0})]},
 {t:'The Small Print',r:'The island has no planning permission. There is a form.',x:8,s:()=>[
  DO(()=>{P.fireUntil=T+75}),S_('sit',1,'',{f:1}),S_('sit',3.5,'"Section 1. Use black ink and BLOCK CAPITALS."',{h:'paper'}),S_('sit',4,'"Section 4. This page is intentionally blank."'),
  S_('sit',2.5,'Best bit so far.'),{crab:38},S_('sit',4,'"Section 7. Please enclose two utility bills."'),
- DO(()=>{J.zzz=true}),S_('lie',6,'',{h:0}),DO(()=>{J.zzz=false}),S_('startled',1,'HANG ABOUT.'),
+ DO(()=>{J.zzz=true}),S_('lie',6,'',{h:0}),DO(()=>{J.zzz=false}),S_('startled',1,'HANG ABOUT.',{snd:'ting'}),
  S_('read',4.5,'"Section 9. Does not apply to anywhere that has left."',{h:'paper',f:1}),S_('read',2.5,'...'),S_('stand',2,'Pinch.',{h:0}),
  S_('point',3,'We could LEAVE.'),S_('stand',2,'...'),S_('scratch',3,'No, not the island. The... other thing.'),{crab:200},S_('cross',3.5,'He wants a referendum. Typical.')]},
 {t:'The Referendum',r:'Section 9 does not apply to anywhere that has left.',x:-40,cx:60,s:()=>[
  {v:'ballot',a:[24,gy(24)],b:[24,gy(24)],d:1,id:'bx',stay:1,nobob:1,sc:1},S_('point',3.5,'Leave or Remain, Pinch. Once in a generation.',{f:1}),
  {v:'bus',a:[540,-32],b:[-640,-32],d:21,sc:1.25,nobob:1,id:'bus'},S_('lookout',4,'Is that a bus?'),{vs:'bus',s:'WE SEND THE COUNCIL 350 COCONUTS A WEEK!'},{wait:3.5},S_('scratch',3,"We've only got three."),
  {w:-4},S_('carve',3,'Cross... in... the box.',{f:1}),{crab:44},S_('crouch',3,'Turnout: a hundred per cent.'),
- S_('read',4,'"Leave, 52 per cent. Remain, 48."',{h:'paper'}),S_('stand',3,'There are two of us.',{h:0}),S_('cross',3,'The people have spoken. Both of them.'),
+ S_('read',4,'"Leave, 52 per cent. Remain, 48."',{h:'paper'}),S_('stand',3,'There are two of us.',{snd:'rimshot@1.6',h:0}),S_('cross',3,'The people have spoken. Both of them.'),
  {vx:'bx',wait:.01},{w:102},S_('stand',.6,'',{f:1}),SET({pole:true,flag:.01}),
- S_('reel',4.5,'Up she goes...',{f:(p)=>{P.st.flag=max(.01,p)}}),S_('pose',3.5,'We have taken back control!'),
+ S_('reel',4.5,'Up she goes...',{f:(p)=>{P.st.flag=max(.01,p)}}),S_('pose',3.5,'We have taken back control!',{snd:'fanfare@.6'}),
  {w:-160},S_('crouch',2.5,'',{f:-1}),SET({sign:'GREAT JIMMY'}),S_('admire',3,'Leave means leave.'),
  S_('stand',2.5,'...',{f:1}),S_('scratch',4,'Did anyone write down what happens next?')]},
 {t:'The General Election',r:'Great Jimmy has left. Nobody wrote down what happens next.',x:-40,s:()=>[
@@ -1397,7 +1397,7 @@ const CHAPTERS=[
  {w:-44},S_('crouch',2,'',{f:-1}),SET({lettuce:1}),{snd:'pop',wait:.01},S_('admire',3.5,'Let us see if he outlasts the lettuce.'),
  S_('write',4,'"Rule one. Only the Prime Minister may sign things."',{h:'paper',f:1,snd:'pencil@1.5'}),S_('sit',3,'He was very firm about it.',{h:0})]},
 {t:'The Queue',r:'Prime Minister Pinch is in office. So is a lettuce.',x:172,cx:60,s:()=>[
- S_('crouch',3.5,'We have left. So now we need a queue.',{f:1}),DO(()=>{P.st.bar=true;P.armHold=true}),S_('admire',2.5,'Oh, that is LOVELY.'),
+ S_('crouch',3.5,'We have left. So now we need a queue.',{f:1}),DO(()=>{P.st.bar=true;P.armHold=true}),S_('admire',2.5,'Oh, that is LOVELY.',{snd:'harp'}),
  BOAT('sb'),S_('lookout',4,'Hi-vis at two o\'clock.'),{wait:3},...LAND('brenda',264),GS('brenda','I have come to take the island down.',3),
  S_('stand',2.5,'Back of the queue, please.'),GS('brenda','There is nobody else here.',3),S_('cross',3,'Then it should not take long.'),GS('brenda','...',2),GS('brenda','Fair enough.',2),
  GU('brenda',{pose:'hold',hold:'book'}),{wait:1.5},GU('brenda',{pose:'stand',hold:null}),S_('read',3,'Anything to declare?',{h:'book'}),GS('brenda','Just my packed lunch.',2.5),
@@ -1416,9 +1416,9 @@ const CHAPTERS=[
  GU('giles',{pose:'stand',hold:null}),{crab:52},S_('write',4,'"Smashing day out. Nice scones. Jimmy."',{h:'paper'}),S_('hold',2.5,'There you go.'),
  GU('giles',{pose:'hold',hold:'paper'}),S_('stand',.3,'',{h:0}),GS('giles','Marvellous. We must have you to the club.',3.5),
  GU('giles',{to:284}),GW('giles'),GX('giles'),{vm:'sy',b:[760,-26],d:10},S_('wave',3,'What a lovely man.'),
- SET({sign:'SOLD STC'}),{w:-130},S_('lookout',2.5,'...',{f:-1}),S_('startled',1,'SOLD?!'),S_('facepalm',4,"That was not a visitors' book.")]},
+ SET({sign:'SOLD STC'}),{w:-130},S_('lookout',2.5,'...',{f:-1}),S_('startled',1,'SOLD?!',{snd:'sting'}),S_('facepalm',4,"That was not a visitors' book.",{snd:'slap,sad@1.8'})]},
 {t:'Sold, Subject to Contract',r:"It was not a visitors' book.",x:-20,cx:30,s:()=>[
- S_('read',4.5,'"The Vendor gives up the island, the palm, the view..."',{f:1,h:'paper'}),S_('read',3,'"...and one (1) crab."'),S_('startled',1.2,'NOT THE CRAB!',{h:0}),
+ S_('read',4.5,'"The Vendor gives up the island, the palm, the view..."',{f:1,h:'paper'}),S_('read',3,'"...and one (1) crab."'),S_('startled',1.2,'NOT THE CRAB!',{snd:'sting',h:0}),
  {v:'plane',a:[-600,-250],b:[600,-230],d:15,txt:'GREAT JIMMY PARKWAY. TRAINS FROM 2039*'},S_('lookup',7,'...'),S_('scratch',3.5,'What does the little star mean?'),
  S_('read',4,'"*No trains. Budget now £100 billion."',{h:'paper'}),S_('slump',3.5,'And it only goes as far as the palm tree.',{h:0}),
  S_('sit',.6,'',{f:1}),S_('write',4,'"Dear Brenda, I have been a bit of a wally."',{h:'paper'}),S_('write',3.5,'"Please hurry. Kind regards, Jimmy."'),
@@ -1431,26 +1431,26 @@ const CHAPTERS=[
  S_('phone',4,'"And now the Shipping Forecast."',{f:1,h:'radio'}),S_('phone',4,'"Dogger, Fisher, German Bight, Jimmy..."'),S_('phone',3,'"...oh dear."'),
  S_('cross',4,'A lady rang in to say there is a hurricane coming.',{h:0}),S_('admire',3,"Don't worry, Pinch. There isn't."),
  SET({storm:true}),{fx:'lightning',d:34},{fx:'rain',d:36},S_('umbrella',4,'Bit of drizzle.',{h:'leaf'}),
- {v:'bigwave',a:[440,-36],b:[262,2],d:9,nobob:1,front:1,sc:1.1},S_('umbrella',4,'They have probably given it a name. Keith.'),S_('startled',1,'KEITH!!!',{h:0}),
+ {v:'bigwave',a:[440,-36],b:[262,2],d:9,nobob:1,front:1,sc:1.1},S_('umbrella',4,'They have probably given it a name. Keith.'),S_('startled',1,'KEITH!!!',{snd:'sting',h:0}),
  {p:'stand',d:2.5,f(p){P.surge=sin(PI*p)},end(){P.surge=0}},DO(()=>{crab.hide=true;P.st.torn=true}),{fx:'splash'},S_('startled',1,'THE FLAG!'),
  {w:102,run:1},S_('shake',3,'Got it! Most of it.',{f:1}),S_('stand',2,'Phew. Close one, Pi...',{f:-1}),S_('lookout',2.5,'Pinch?'),
  {w:-200,run:1},S_('lookout',2.5,'PINCH?!',{f:-1}),{w:190,run:1},S_('lookout',2.5,'PRIME MINISTER?!',{f:1}),{w:20},
- S_('slump',4,'I would have let him have the last Jaffa Cake.'),SET({storm:false}),S_('sit',5,'...',{f:1}),
+ S_('slump',4,'I would have let him have the last Jaffa Cake.',{snd:'sad@2'}),SET({storm:false}),S_('sit',5,'...',{f:1}),
  DO(()=>{crab.hide=false;crab.x=258;crab.paper=true}),{crab:44},S_('sit',4.5),S_('startled',1,'PINCH!'),S_('stand',3,'I was not crying. It was sea spray.'),S_('crouch',3,'What have you got there?',{f:1}),
  DO(()=>{crab.paper=false}),S_('read',4.5,'"Rule one. Only the Prime Minister may sign things."',{h:'paper'}),
- S_('stand',2,'...',{h:0}),S_('stand',3,'I am not the Prime Minister.'),S_('dance',4,'Pinch, you absolute LEGEND!')]},
+ S_('stand',2,'...',{h:0}),S_('stand',3,'I am not the Prime Minister.'),S_('dance',4,'Pinch, you absolute LEGEND!',{snd:'strut,applause@.6'})]},
 {t:'The Public Inquiry',r:'Only the Prime Minister may sign things. Jimmy is not the Prime Minister.',x:40,cx:10,s:()=>[
  S_('stand',1,'',{f:1}),BOAT('sy','bigyacht',[372,-26]),S_('cross',4,'Here he comes. Chin up, Prime Minister.'),{wait:2.5},...LAND('giles',200),
  GS('giles','My diggers are stuck at Dartford.',3),BOAT('sb'),S_('lookout',4,'It came! Second class came!'),{wait:3},...LAND('brenda',118),
- GS('brenda','I declare this public inquiry open.',3),GS('brenda','Did you mislead this man, Giles?',3),GS('giles','I do not recall.',2.5),
+ GS('brenda','I declare this public inquiry open.',3,'gavel'),GS('brenda','Did you mislead this man, Giles?',3),GS('giles','I do not recall.',2.5),
  GS('brenda','Your messages, then.',2.5),GS('giles','Sadly my phone fell in the sea.',3),S_('cross',2.5,'Funny, that.'),
  GU('brenda',{pose:'read',hold:'paper'}),GS('brenda','Did the Prime Minister sign this?',3),{crab:80},S_('point',3,'He can barely hold a pen.'),
- GU('giles',{pose:'startled',d:1}),GS('giles','The CRAB?!',2),GS('brenda','Then it is not a contract. It is an autograph.',4),SET({sign:'GREAT JIMMY'}),
+ GU('giles',{pose:'startled',d:1}),GS('giles','The CRAB?!',2),GS('brenda','Then it is not a contract. It is an autograph.',4,'gavel@3'),SET({sign:'GREAT JIMMY'}),
  GU('giles',{pose:'fist'}),GS('giles','You have no authority here, Brenda!',3.5),GS('brenda','I have read the standing orders.',3),GS('brenda','Prime Minister, if you would.',2.5),{crab:188},{wait:2.5},
  DO(()=>{crab.pinch=T}),GU('giles',{pose:'startled',d:.8}),GS('giles','YOWWW!',1.2),GU('giles',{sp:110,to:262}),GW('giles'),
  GU('giles',{swim:1,sp:75,to:640}),S_('clap',3.5,'He has been moved to the waiting room.'),
  GU('brenda',{pose:'stand',hold:null}),GS('brenda','I also brought a needle.',3),SET({torn:false}),S_('admire',3,'Good as new. Ta.'),
- GS('brenda','The council recognises Great Jimmy.',3.5),S_('dance',3.5,'GET IN!'),GX('giles'),S_('stand',2.5,'Tea?'),GS('brenda','I thought you would never ask.',3),...LEAVE('brenda','sb'),S_('wave',3,'Ta-ra, Brenda!')]},
+ GS('brenda','The council recognises Great Jimmy.',3.5),S_('dance',3.5,'GET IN!',{snd:'strut,applause@.4'}),GX('giles'),S_('stand',2.5,'Tea?'),GS('brenda','I thought you would never ask.',3),...LEAVE('brenda','sb'),S_('wave',3,'Ta-ra, Brenda!')]},
 {t:'Bank Holiday',r:'Great Jimmy is official. The Sunday supplements have found it.',x:150,cx:-40,s:()=>[
  S_('stand',2,'Bank holiday. Bit of peace.',{f:1}),DO(()=>{P.cruise={u:-.18}}),{v:'heli',a:[560,-230],b:[200,-240],d:6,id:'sh',stay:1},
  {v:'kayak',a:[600,24],b:[312,18],d:6,id:'k1',stay:1,ease:1},{v:'plane',a:[-620,-300],b:[620,-280],d:18,txt:"GREAT JIMMY: THE NEW CORNWALL"},
@@ -1460,7 +1460,7 @@ const CHAPTERS=[
  {w:-30,run:1},{w:90,run:1},S_('fist',3,'NO BALL GAMES!'),
  {vm:'sh',b:[-620,-300],d:6},{vm:'k1',b:[640,24],d:8},{vm:'k2',b:[660,30],d:5},{w:20},
  {v:'gull',a:[-560,-260],b:[6,-158],d:2.6,id:'sg',stay:1,ease:1},S_('lookup',2.6),{vm:'sg',b:[600,-320],d:3},
- S_('read',4,'"Your leaving bill comes to 39 billion coconuts."',{h:'letter',f:1}),S_('read',3.5,'"Song contest result: nul points."'),S_('read',4,'"The public has named your navy Crabby McCrabface."'),
+ S_('read',4,'"Your leaving bill comes to 39 billion coconuts."',{snd:'paper,till@2.6',h:'letter',f:1}),S_('read',3.5,'"Song contest result: nul points."'),S_('read',4,'"The public has named your navy Crabby McCrabface."'),
  S_('sit',4,'I used to sit here and do nothing.',{h:0}),S_('sit',3.5,'I was so GOOD at it.'),{crab:46},S_('sit',3,'What do you reckon, Prime Minister?'),S_('sit',2.5,'...'),
  S_('write',3.5,'"Dear Brenda..."',{h:'paper'}),S_('sit',1.5,'',{h:0})]},
 {t:'Off the Books',r:'Running a country turns out to be mostly admin.',x:20,cx:-60,s:()=>[
@@ -1468,12 +1468,12 @@ const CHAPTERS=[
  GS('brenda','There is a spare seat, you know. I could take you home.',4),S_('stand',3,'...'),S_('lookout',3,'Home...'),S_('stand',2.5,'Is it raining?'),GS('brenda','Since October.',2.5),
  {crab:-6},S_('stand',3,'...',{f:-1}),S_('stand',3.5,'Who would look after the Prime Minister?'),S_('stand',.5,'',{f:1}),GS('brenda','I had a feeling you would say that.',3.5),
  GU('brenda',{pose:'read',hold:'paper'}),GS('brenda','One island, one palm, one crab...',3),
- GU('brenda',{pose:'throw',hold:null,d:.9}),DO(()=>fling('paper',118,gy(118)-60,190,-190)),{wait:1},GU('brenda',{pose:'stand'}),GS('brenda','Oh no. We have had a computer upgrade.',3.5),S_('admire',2.5,'Lost everything?'),
+ GU('brenda',{pose:'throw',hold:null,d:.9}),DO(()=>fling('paper',118,gy(118)-60,190,-190)),{wait:1},GU('brenda',{pose:'stand'}),GS('brenda','Oh no. We have had a computer upgrade.',3.5,'beeps,wah@2.2'),S_('admire',2.5,'Lost everything?'),
  GS('brenda','Every last file. Happens all the time.',3.5),{v:'plane',a:[-600,-250],b:[600,-230],d:15,txt:'HAPPY BIRTHDAY, BRENDA!'},GU('brenda',{pose:'lookup'}),S_('lookup',5,''),
  GS('brenda','How did you know?',3),S_('bow',3,'It was on your passport.'),GU('brenda',{pose:'stand'}),GS('brenda','...You can keep the tin.',3),
  ...LEAVE('brenda','sb'),S_('wave',3,'Same time next year? Cup of tea?',{f:1}),{vs:'sb',s:'Ooh, go on then!'},{wait:3},
  {w:102},S_('reel',4,'',{f:(p)=>{P.st.flag=max(.01,1-p)}}),SET({flag:0,pole:false,bar:false}),{w:-160},S_('crouch',2,'',{f:-1}),SET({sign:"JIMMY'S"}),
- {w:-44},S_('crouch',3,'The lettuce has gone off.',{f:-1}),SET({lettuce:0}),{crab:14},S_('sit',3.5,'You outlasted it, Prime Minister.',{f:1}),S_('sit',3,'...'),S_('sit',4.5,'Right. I will put the kettle on.',{h:'tea'})],
+ {w:-44},S_('crouch',3,'The lettuce has gone off.',{f:-1}),SET({lettuce:0}),{crab:14},S_('sit',3.5,'You outlasted it, Prime Minister.',{f:1}),S_('sit',3,'...'),S_('sit',4.5,'Right. I will put the kettle on.',{snd:'kettle@1.5',h:'tea'})],
  z:()=>[{p:'sit',d:7,start(){P.card={t:T,d:7,top:'',title:'The End',sub:'Lower Wetting Borough Council has no record of any of this.'}},end(){P.card=null;J.hold=null}}]}
 ];
 const STORYNEWS={1:['MAN WITH NO TELLY TO PAY FOR TELLY','COUNCIL FINDS ISLAND. ISLAND NOT PLEASED'],2:['PLANNING ROW OVER ISLAND "ERECTED WITHOUT CONSENT"'],3:['MAN READS ENTIRE COUNCIL FORM. EXPERTS STUNNED'],
@@ -1484,9 +1484,9 @@ const storyNews=()=>CFG.story&&!(CFG.ownOnly&&CFG.headlines.length)&&STORYNEWS[S
 // small everyday gags that only turn up while they fit the story; ch = [first, last] finished chapter
 const sgag=(id,a,b,steps)=>gag('st-'+id,'c','any',steps,{ch:[a,b],w:5});
 sgag('mirage',1,3,[{w:-20},{p:'sit',d:.6,f:1},S_('write',4,'"Is your crab a dependant? Yes, no, or sideways."',{h:'paper'}),S_('sit',3,'I need a fresh pen. And a lie-down.',{h:0})]);
-sgag('telly',1,12,[{v:'telly',a:[24,gy(24)],b:[24,gy(24)],d:1,id:'tv',stay:1,nobob:1,sc:1},{w:-20},S_('sit',3.5,'Paid my levy. Might as well watch something.',{f:1}),{crab:24},S_('sit',4,'...'),S_('sit',3,'Repeats.'),S_('sit',3.5,'Still better than the adverts.')]);
+sgag('telly',1,12,[{v:'telly',a:[24,gy(24)],b:[24,gy(24)],d:1,id:'tv',stay:1,nobob:1,sc:1},{w:-20},S_('sit',3.5,'Paid my levy. Might as well watch something.',{snd:'till',f:1}),{crab:24},S_('sit',4,'...'),S_('sit',3,'Repeats.',{snd:'wah@.6'}),S_('sit',3.5,'Still better than the adverts.')]);
 sgag('salute',4,11,[{w:100},S_('lookout',3.5,'...',{f:1}),{crab:80},S_('lookout',3,'At ease, Pinch.')]);
-sgag('press',5,11,[{w:0},{crab:40},S_('point',3.5,"Order! ORDER! It's Prime Minister's Questions.",{f:1}),S_('stand',3,'...'),S_('cross',3,'He refers me to his earlier answer.')]);
+sgag('press',5,11,[{w:0},{crab:40},S_('point',3.5,"Order! ORDER! It's Prime Minister's Questions.",{snd:'gavel',f:1}),S_('stand',3,'...'),S_('cross',3,'He refers me to his earlier answer.')]);
 sgag('declare',6,11,[{w:172},{crab:246},S_('stand',3.5,'Any ham, cheese or sausages, sir?',{f:1}),S_('stand',2.5,'...'),S_('bow',3,'Straight through, Prime Minister.')]);
 sgag('biscuit',6,12,[{w:-8},S_('sit',3.5,'Just the one Jaffa Cake.',{f:1}),S_('sit',3,'...'),S_('sit',3,'They have got smaller, you know.')]);
 sgag('sold',7,9,[{w:-130},S_('stand',3.5,"Subject to contract. I'll give them contract.",{f:-1}),S_('slump',3)]);
@@ -1514,7 +1514,7 @@ const SPECIALS=[
  GS('eli','So there is no yacht.',2.5),S_('stand',2,'There is a log.'),GS('noor','We will try the next island.',2.8),S_('wave',2.5,'Good. Bye. Mind the crab.'),
  GU('noor',{pose:'hold',hold:'sandwich'}),GS('noor','Have our sandwiches. You need them more.',3.2),GU('noor',{pose:'stand',hold:null}),S_('hold',2.5,'Is that... actual CHEESE?',{h:'sandwich'}),
  GU('noor',{to:258}),GU('eli',{to:262}),GW('noor'),GX('noor'),GX('eli'),{vm:'dg',b:[318,28],d:4},S_('stand',3,'Finally. Peace and quiet.',{h:0}),S_('scratch',2.5,'Ow. My TOOTH.'),
- {vs:'dg',s:'PITY! I AM A DENTIST!'},{wait:3},S_('startled',1,'A DENTIST?!'),S_('stand',2.5,'Taking on NEW PATIENTS?'),{vs:'dg',s:'NOT ON THIS ISLAND! IT IS FULL!'},{wait:3},{vm:'dg',b:[780,26],d:9},S_('lookout',3,'Wait! There is ROOM! Come BACK!'),
+ {vs:'dg',s:'PITY! I AM A DENTIST!'},{wait:3},S_('startled',1,'A DENTIST?!',{snd:'ting'}),S_('stand',2.5,'Taking on NEW PATIENTS?'),{vs:'dg',s:'NOT ON THIS ISLAND! IT IS FULL!'},{wait:3},{vm:'dg',b:[780,26],d:9},S_('lookout',3,'Wait! There is ROOM! Come BACK!'),
  {vs:'sh',s:'BREAKING: LOCAL MAN GIVEN AID PARCEL!'},{wait:3},{vm:'sh',b:[620,-320],d:4},S_('sit',.6,'',{f:1}),S_('hold',3,'Best benefits I have ever had.',{h:'sandwich'}),S_('sit',2,'',{h:0})]},
 // quick: a passing scene with no title card. The fishing boat tries three times, in order
 {id:'fishinvade',quick:1,s:()=>[{w:60},S_('stand',.5,'',{f:-1}),{v:'trawler',a:[-640,-26],b:[-215,-26],d:8,id:'tr',stay:1,sc:1.15},S_('lookout',4,'Morning! Off fishing?',{f:-1}),{wait:3},{vs:'tr',s:'NO! WE ARE INVADING THE FALKLANDS!'},{wait:3},
@@ -1533,7 +1533,7 @@ const SPECIALS=[
  S_('point',2.5,'That way. Go easy.',{f:1}),{vs:'hms',s:'WE HAVE BAKED.'},{wait:2.6},{vm:'hms',b:[1550,-40],d:17},S_('wave',3,''),{wait:12},
  {v:'trawler',a:[620,-24],b:[-700,-24],d:19,id:'tr',sc:1.15},{v:'trawler',a:[740,-32],b:[-580,-32],d:19,id:'tr2',sc:.95},{wait:4},{vs:'tr',s:'THEY GAVE US TEA!'},{wait:2.8},S_('stand',2.5,'So you surrendered?',{f:-1}),{vs:'tr',s:'THERE WAS SHORTBREAD.'},{wait:3},{vs:'tr2',s:'BEST BARBECUE EVER!'},{wait:3},S_('cross',3,'Nobody ever gives ME shortbread.'),{wait:2}]}
 ];
-function eventSteps(e){P.event=true;SCENE='';if(e.quick)return[...e.s(),{p:'stand',d:1}];return[
+function eventSteps(e){P.event=true;if(e.quick)return[...e.s(),{p:'stand',d:1}];return[
  {p:'stand',d:6.5,start(){P.card={t:T,d:6.5,top:'Meanwhile, next door...',title:e.t,sub:e.r}},f(p,t){if(t>.9&&!this.set){this.set=1;J.x=clearOf(e.x,FIRE-32,FIRE+32);J.f=1;crab.x=e.cx||60;crab.tx=crab.x;crab.wait=3}},end(){P.card=null}},...e.s(),{p:'stand',d:1}]}
 let evN=0,tryN=0;const TRIES=SPECIALS.filter(e=>e.quick);G_.push({id:'ev-fishinvade',r:'u',when:'dayeve',w:3,fn:()=>eventSteps(TRIES[tryN++%TRIES.length])});
 for(const e of SPECIALS)if(!e.quick)G_.push({id:'ev-'+e.id,r:'u',when:'dayeve',w:3,fn:()=>eventSteps(e)});
@@ -1606,9 +1606,9 @@ function drawCard(){const k=P.card;if(!k)return;const t=T-k.t,a=clamp(min(t/.8,(
 /* ---------- monthly event packs (auto-update) ---------- */
 const PACK_URL='https://raw.githubusercontent.com/TonyHarvey/jimmy-castaway/main/packs/latest.json';
 let PACKGAGS=[];
-const KEYS=new Set('w run p d f s sd h ht v a b id stay arc arcs sc txt big beam fish tether front nobob ease vm vx vs fx crab sign sand tally fl wait dir'.split(' '));
+const KEYS=new Set('w run p d f s sd h ht v a b id stay arc arcs sc txt big beam fish tether front nobob ease vm vx vs fx crab sign sand tally fl wait dir snd hush'.split(' '));
 function loadPack(j){try{if(!j)return;
- if(Array.isArray(j.gags))PACKGAGS=j.gags.filter(g=>g&&typeof g.id=='string'&&Array.isArray(g.steps)).slice(0,80).map(g=>({id:'pack:'+g.id,r:RARITY[g.r]?g.r:'u',when:['day','night','dusk','eve','any','dayeve'].includes(g.when)?g.when:'any',w:clamp(+g.w||1.5,.1,5),steps:g.steps.slice(0,40).map(st=>{const o={};for(const k in st)if(KEYS.has(k))o[k]=st[k];if(o.v&&!VIS[o.v])delete o.v;for(const k of['p','s','h','ht','txt','sign','sand','fx'])if(o[k]!=null&&typeof o[k]!='string')delete o[k];if(o.s)o.s=o.s.slice(0,60);return o})}));
+ if(Array.isArray(j.gags))PACKGAGS=j.gags.filter(g=>g&&typeof g.id=='string'&&Array.isArray(g.steps)).slice(0,80).map(g=>({id:'pack:'+g.id,r:RARITY[g.r]?g.r:'u',when:['day','night','dusk','eve','any','dayeve'].includes(g.when)?g.when:'any',w:clamp(+g.w||1.5,.1,5),steps:g.steps.slice(0,40).map(st=>{const o={};for(const k in st)if(KEYS.has(k))o[k]=st[k];if(o.v&&!VIS[o.v])delete o.v;for(const k of['p','s','h','ht','txt','sign','sand','fx','snd'])if(o[k]!=null&&typeof o[k]!='string')delete o[k];if(o.s)o.s=o.s.slice(0,60);return o})}));
  if(Array.isArray(j.headlines)){const h=j.headlines.filter(x=>typeof x=='string').map(x=>x.slice(0,90).toUpperCase());if(h.length)HEADLINES.splice(0,HEADLINES.length,...h,...HEADLINES)}
 }catch(e){}}
 try{const c=localStorage.getItem('jimmyPack');if(c)loadPack(JSON.parse(c))}catch(e){}
@@ -1632,7 +1632,6 @@ function quietSteps(N){const L=rnd(...(PACES[CFG.pace]||PACES.normal)),f=Math.ra
  if(k<.8)return[{w:x},{p:'stand',d:L*.5,f},{w:x+rnd(-80,80)},{p:'lookout',d:L*.5,f:-f}];
  return[{w:x},{p:'sit',d:L*.6,f},{p:'stand',d:L*.4,f:-f}]}
 function pick(){
- SCENE='';
  if(NOTIFYQ.length){reset();return notifySteps(NOTIFYQ.shift())}
  PLAYHOUR=null;hour=hourNow();reset();const N=nightF(hour),per=N>.85?'night':N>.35?'dusk':'day';
  {const k=storyDue();if(k){quiet=false;return storySteps(k)}}
@@ -1647,7 +1646,6 @@ function pick(){
  return gagSteps(G);
 }
 function gagSteps(G){
- SCENE=G.id;
  if(G.fn)return G.fn();
  const st=JSON.parse(JSON.stringify(G.steps));if(G.pre)G.pre({steps:st});return st.concat([{p:'stand',d:.8}]);
 }
@@ -1667,7 +1665,7 @@ function runStep(dt){
   if(cur.vx)P.vis=P.vis.filter(x=>x.id!=cur.vx);if(cur.vs){const v=P.vis.find(x=>x.id==cur.vs);if(v)P.vb={v,text:String(cur.s2||cur.s||''),until:T+3}}
     if(cur.fx){if(cur.fx=='splash'){for(let i=0;i<5;i++)splash(rnd(150,300),3,1.5);P.wx.rain=T+1.2}else fxStart(cur.fx,cur.d)}
   if(cur.crab!=null){crab.mission=true;crab.flee=false;crab.tx=clearOf(clamp(+cur.crab,-240,240),FIRE-34,FIRE+34);crab.sp=45}
-  if(cur.sign)P.sign=cur.sign=="JIMMY'S"?P.st.sign:String(cur.sign).slice(0,12);if(cur.sand)P.sand={text:String(cur.sand).slice(0,8),x:J.x+30*J.f};if(cur.tally)P.tally++;if(cur.snd)SOUND.cue(cur.snd);
+  if(cur.sign)P.sign=cur.sign=="JIMMY'S"?P.st.sign:String(cur.sign).slice(0,12);if(cur.sand)P.sand={text:String(cur.sand).slice(0,8),x:J.x+30*J.f};if(cur.tally)P.tally++;SOUND.step(cur);
   if(cur.fl)fling(cur.fl[0],J.hand.x,J.hand.y,+cur.fl[1]||100,+cur.fl[2]||-150);
   if(cur.wait){cur.pose=/walk|run/.test(J.pose)?'stand':J.pose;cur.d=cur.wait}
   if(cur.walk==null&&!cur.pose){const c=cur;cur=null;c.end&&c.end()}}
@@ -1821,9 +1819,9 @@ fn enc(c:vec3f)->vec3f{return select(1.055*pow(c,vec3f(1./2.4))-.055,c*12.92,c<=
 
 /* ---------- sound ----------
    Off unless somebody asks for it: until then assets/sound.js is not even loaded. This part only listens to the game. It looks
-   at what is on the screen once a frame, plays the "snd" steps, and mumbles whatever is in a speech bubble. */
-const SOUND={ctx:null,s:null,busy:false,mute:false,force:false,next:0,on:false,bub:null,said:new WeakSet(),rk:new WeakSet(),flash:null};
-const VOICED=new Set(['jab','nessie','fireworks','radio','chapter5']); // the scenes that have their own sounds so far
+   at what is on the screen once a frame, plays the "snd" steps, and mumbles whatever is in a speech bubble. Most scenes need
+   nothing of their own: boats, animals, poses and props bring their sounds with them. A step with a "snd" plays that instead. */
+const SOUND={ctx:null,s:null,busy:false,mute:false,force:false,next:0,on:false,bub:null,said:new WeakSet(),rk:new WeakSet(),flash:null,was:{},last:{},seen:new WeakSet()};
 SOUND.quietNow=()=>{const h=new Date().getHours(),a=CFG.soundFrom,b=CFG.soundTo;return CFG.soundQuiet&&!PREVIEW&&!SOUND.force&&(a<b?h>=a&&h<b:a>b&&(h>=a||h<b))};
 SOUND.wanted=()=>(CFG.soundIsland||CFG.soundScenes)&&CFG.soundVol>0&&!SOUND.mute&&!window.JIMMY_MUTE&&!BLANK&&!document.hidden&&!SOUND.quietNow();
 SOUND.live=()=>SOUND.on&&SOUND.s&&SOUND.ctx.state=='running';
@@ -1835,15 +1833,44 @@ SOUND.check=()=>{// start, stop or change the level; called now and then, and wh
  if(want){SOUND.on=true;clearTimeout(SOUND.off);if(c.state!='running')c.resume().catch(()=>{});SOUND.s.levels({vol:CFG.soundVol/100,amb:CFG.soundIsland?1:0,fx:CFG.soundScenes?1:0})}
  else if(SOUND.on){SOUND.on=false;SOUND.s.levels({vol:0});SOUND.off=setTimeout(()=>{if(!SOUND.on)c.suspend().catch(()=>{})},1500)}
  SOUND.label()};
-SOUND.cue=l=>{if(!CFG.soundScenes||!SOUND.live())return;const t=SOUND.ctx.currentTime;for(const q of String(l).split(',')){const[n,d]=q.split('@');SOUND.s.cue(n.trim(),{at:t+min(20,max(0,+d||0))})}};
+SOUND.cue=(l,o={})=>{if(!CFG.soundScenes||!SOUND.live())return;const t=SOUND.ctx.currentTime;for(const q of String(l).split(',').slice(0,12)){const[n,d]=q.split('@');SOUND.s.cue(n.trim(),{...o,at:t+min(20,max(0,+d||0))})}};
+SOUND.auto=(l,o={},gap=.3)=>{if(T-(SOUND.last[l]??-99)<gap&&T>=SOUND.last[l])return;SOUND.last[l]=T;SOUND.cue(l,o)}; // never twice at once
+SOUND.hush=()=>{if(SOUND.s)SOUND.s.hush()};
+// what keeps running while something is about: [sound, level]
+const HUMS={jetski:['motor',1],plane:['prop',1],heli:['rotor',1],trawler:['chug',.9],taxboat:['chug',.7],narcosub:['chug',.5],bus:['chug',.8],yacht:['ship',.5],bigyacht:['ship',.8],warship:['ship',1],hms:['ship',1.5],rowboat:['oars',1],kayak:['oars',.9],dinghy:['oars',.9],raft:['oars',.6],pirate:['oars',.8],sailboat:['oars',.5],protestboat:['chug',.5],
+ ufo:['saucer',1],mothership:['saucer',1.4],booster:['roar',.9],missile:['roar',.8],meteor:['roar',.5],airliner:['roar',.9],leader:['roar',.7],bigwave:['surge',1],spout:['surge',.8],sleigh:['bells',1]};
+// what something does once, when it comes into view: [sound, options]
+const CRIES={gull:['gull'],dolphin:['dolphin'],whale:['whale'],shark:['menace',{vol:.7}],bigshark:['splash'],duck:['quack',{vol:.8}],flamingo:['quack',{vol:.4,rate:.8}],parrot:['squawk'],pelican:['squawk',{rate:.55,vol:.8}],seal:['bark'],nessie:['splash,surface@.2,pipes@.6'],serpent:['surface'],tentacle:['tentacle'],mermaid:['harp'],jet:['jet'],boom:['boom'],fallsat:['fall'],meteor:['fall',{vol:.6}],
+ hotair:['burner,burner@6'],satellite:['beeps'],iceberg:['ice'],gusher:['gush'],beachball:['boing',{vol:.6}],butterfly:['twinkle',{vol:.7}],paperplane:['whoosh'],kite:['whoosh'],bus:['parp'],telly:['static',{vol:.6}],surfer:['splash',{vol:.6}],swimmer:['splash',{vol:.4}],mothership:['ominous'],ufo:['zap'],wreck:['splash'],ballot:['thud',{vol:.5}]};
+// lettering that is a noise and not a line
+const NOISES=[[/HOO+NK/,'horn'],[/^TAKE US/,'zap'],[/^SCANNING/,'beeps,beeps@1.3',1],[/\*click/i,'shutter,shutter@.5,shutter@1.2',1],[/\*STAMP/,'stamp',1],[/guitar solo/,'solo',1],[/^♪/,'',1],[/^Hic/,'hic,hic@1.3,hic@2.7',1],[/^HOORAY/,'applause']];
+SOUND.step=c=>{// what Jimmy does in a step, unless the step says what to play
+ if(c.snd){SOUND.cue(c.snd);return}if(c.crab!=null)SOUND.auto('claws',{vol:.6},1);if(c.sign)SOUND.auto('knock',{},1);if(c.sand)SOUND.auto('dig',{},1);if(c.fl)SOUND.auto('whoosh');
+ if(c.walk!=null||c.wait)return;const h=J.hold,n={facepalm:'slap',clap:'clap',stretch:'yawn',throw:'whoosh',skim:'whoosh',carve:'carve',sweep:'sweep',reel:'reel',cast:'cast',sword:'swish',shake:'rustle',dizzy:'birds',dance:'strut',fan:'sweep',startled:c.s||c.start?'':'gasp',slump:c.s||c.start?'':'sigh',write:h=='paper'?'pencil':h=='fish'||h=='mallow'?'sizzle':'',
+  drink:h=='coffee'||h=='tea'?'sip':h=='sandwich'||h=='fish'?'chomp':'gulp',crouch:h=='stick'||!h&&c.d>=4?'dig':'',phone:h=='radio'?'static':h=='phone'?'buttons':''}[c.pose];if(n)SOUND.auto(n,{},1.5)};
 SOUND.state=()=>{const g=P.gulls.find(q=>q.x>0&&q.x<W);return{night:nightF(hour),fire:P.fire,rain:max(P.cloud&&P.rain?1:0,clamp(((P.wx.rain||0)-T-1.2)/2)),gulls:g&&nightF(hour)<.6?g.x/W*2-1:null}};
 SOUND.tick=()=>{
  if(T>SOUND.next||T<SOUND.next-2){SOUND.next=T+.25;SOUND.check();if(SOUND.live()&&CFG.soundIsland)SOUND.s.island(SOUND.state())}
  const live=SOUND.live(),fx=live&&CFG.soundScenes,at=live?SOUND.ctx.currentTime:0;
  if(P.flash&&P.flash!=SOUND.flash){SOUND.flash=P.flash;if(live&&CFG.soundIsland)SOUND.s.cue('thunder',{at:at+rnd(.3,1.4),vol:rnd(.5,1),pan:P.flash.x/W-.5})}
  for(const r of P.rk)if(!SOUND.rk.has(r)){SOUND.rk.add(r);if(fx)SOUND.s.cue('launch',{pan:r.x/W*1.4-.7,rate:rnd(.85,1.2)})}
- const talk=(who,b,hush)=>{if(!b||SOUND.said.has(b))return;SOUND.said.add(b);if(fx&&!hush&&VOICED.has(SCENE))SOUND.s.speak(who,b.text,{max:b.until-T-.2})};
- talk('jimmy',J.bub,cur&&cur.hush);for(const g of GUESTS)talk(g.look,g.bub);talk('other',P.vb)};
+ const talk=(who,b,hush,v)=>{if(!b||SOUND.said.has(b))return;SOUND.said.add(b);const q=NOISES.find(q=>q[0].test(b.text));if(q&&q[1])SOUND.auto(q[1],{pan:v?clamp(v.x/400,-1,1)*.7:0});if(v&&/untz/.test(b.text))v.party=1;if(fx&&!hush&&!(q&&(q[2]||q[1]=='horn')))SOUND.s.speak(who,b.text,{max:b.until-T-.2,vol:v?.85:1,pan:v?clamp(v.x/400,-1,1)*.6:0})};
+ talk('jimmy',J.bub,cur&&cur.hush);for(const g of GUESTS)talk(g.look,g.bub);if(P.vb)talk(P.vb.v.k,P.vb,0,P.vb.v);
+ // things that have just happened
+ const was=SOUND.was,edge=(k,v)=>{const known=k in was,a=was[k];was[k]=v;return known&&a!==v&&!!v},pan=x=>clamp(x/400,-1,1)*.7;
+ if(edge('bonk',P.bonk))SOUND.auto('bonk');if(edge('flare',P.flare))SOUND.auto('flare');if(edge('pinch',crab.pinch))SOUND.auto('claws');if(edge('card',P.card))SOUND.auto(P.card.title=='The End'?'theend':'chapter@.5');
+ if(edge('shoot',P.shoot)||edge('met',P.met[P.met.length-1]))SOUND.auto('twinkle');if(edge('bow',P.wx.rainbow))SOUND.auto('harp',{vol:.7});if(edge('ecl',P.wx.eclipse))SOUND.auto('ominous');if(edge('toot',P.ship&&P.ship.toot))SOUND.auto('horn,horn@1.1',{vol:.7,pan:P.ship.u*1.4-.7});
+ if(edge('hold',J.hold)){const n={letter:'paper',paper:'paper',parcel:'paper',phone:'ping',charger:'ting',leaf:'rustle'}[J.hold];if(n&&!(cur&&cur.snd))SOUND.auto(n)}
+ if(J.zzz&&edge('snore',Math.floor(T/4.6)))SOUND.auto('snore',{vol:.7});
+ for(const g of GUESTS){if(g.pose!=g.sp0){g.sp0=g.pose;const n={startled:'gasp',throw:'whoosh',read:'paper'}[g.pose];if(n)SOUND.auto(n,{pan:pan(g.x)})}}
+ // things that go past
+ const run={},hum=(n,v,x)=>{if(v>.01&&v>(run[n]?run[n][0]:0))run[n]=[min(1.6,v),x]};
+ for(const v of P.vis){const near=clamp(1.2-abs(v.x)/(560*Math.sqrt(max(1,v.sc||1)))),h=HUMS[v.k];if(h)hum(h[0],h[1]*near*(v.stay&&v.q>=1?.45:1),pan(v.x));if(v.party)hum('party',near,pan(v.x));
+  if(!SOUND.seen.has(v)&&abs(v.x)<440){SOUND.seen.add(v);const q=CRIES[v.k];if(q)SOUND.auto(q[0],{...q[1],pan:pan(v.x)})}}
+ if(P.drone)hum('buzz',clamp(1.2-abs(P.drone.x-J.x)/520),pan(P.drone.x));if(P.rocket)hum('roar',clamp(P.rocket.y/HZ+.3),P.rocket.x/W*1.4-.7);if(P.cruise){const q=clamp(1.3-abs(P.cruise.u-.5)*2);hum('ship',q*.7,P.cruise.u-.5);hum('party',q*.5,P.cruise.u-.5)}
+ if(P.surge>.05)hum('surge',P.surge*.7,.4);if(P.quake>T)hum('quake',min(1,P.quake-T),0);if(J.pose=='uke')hum('uke',1,0);if(P.wx.aurora>T)hum('shimmer',1,0);
+ if(fx)SOUND.s.scene(run)};
+SOUND.splash=(x,s)=>{if(T>1)SOUND.auto(s<.9?'plop':'splash',{vol:s<.9?s*.55:min(1,.35+s*.45),pan:clamp(x/400,-1,1)*.7})};
 SOUND.boom=r=>{if(CFG.soundScenes&&SOUND.live())SOUND.s.cue('burst',{at:SOUND.ctx.currentTime+.15,vol:rnd(.6,1),pan:r.x/W*1.4-.7,rate:rnd(.85,1.15)})};
 // In a plain browser nothing may make a noise before a click, so there is a button. The installed versions use the settings window.
 const SNDBTN=document.getElementById('snd'),WEB=!PREVIEW&&!window.JIMMY_STEAM&&!window.JIMMY_SETTINGS&&!window.jimmyExit&&!(window.chrome&&chrome.webview)&&location.hostname!='127.0.0.1';
@@ -2007,7 +2034,7 @@ if(PREVIEW){hint.style.display='none';cv.style.cursor='default'}
 toast(DEF,6);
 addEventListener('mousemove',()=>{if(BLANK)return;document.body.classList.remove('hide');clearTimeout(mt);mt=setTimeout(()=>document.body.classList.add('hide'),2500);if(hint.classList.contains('off'))toast(DEF,2.5)});
 cv.addEventListener('click',()=>{if(!PREVIEW)try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}});
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(/^[nser]$/.test(k))SOUND.hush();
  if(k=='n'){if(STORY.on)STORY.wait=T+600;cur=null;Q=[];quiet=true;toast('Next scene',1.2)}
  else if(k=='s'){if(STORY.on)storyDone(STORY.on);STORY.force=1;cur=null;Q=[];toast('Next chapter',1.2)}
  else if(k=='e'){if(STORY.on)STORY.wait=T+600;cur=null;reset();quiet=false;Q=eventSteps(SPECIALS[evN++%SPECIALS.length]);toast('Special event',1.2)}
@@ -2026,7 +2053,7 @@ if(PREVIEW&&parent!==window){
  addEventListener('message',e=>{if(e.source!==parent||!e.data)return;const m=e.data;
   if(m.jimmySettings){const c=CFG.time,q=CFG.quality,b=CFG.blimp,o=CFG.packs;setCfg(m.jimmySettings);if(c!=CFG.time)PLAYHOUR=null;if(q!=CFG.quality){maxD=CFG.quality=='light'?1:3;FX=CFG.quality!='light';resize()}if(b&&!CFG.blimp)P.blimp=null;if(o!=CFG.packs)list();P.st=storyState(CFG.story?STORY.n:0);if(STORYSIGNS.includes(P.sign))P.sign=P.st.sign;xmasArt();HDR.go&&HDR.go();SOUND.check()}
   if('jimmyMute'in m){SOUND.mute=!!m.jimmyMute;SOUND.check()}
-  if(m.jimmyPlay){const G=allGags().find(g=>g.id==m.jimmyPlay);if(G){const w=G.when||'any',N=nightF((PLAYHOUR=null,hourNow())),per=N>.85?'night':N>.35?'dusk':'day';
+  if(m.jimmyPlay){const G=allGags().find(g=>g.id==m.jimmyPlay);if(G){SOUND.hush();const w=G.when||'any',N=nightF((PLAYHOUR=null,hourNow())),per=N>.85?'night':N>.35?'dusk':'day';
     if(!(w=='any'||w==per||w=='eve'&&per!='day'||w=='dayeve'&&per!='night'))PLAYHOUR=w=='night'?23.4:w=='dusk'||w=='eve'?19.6:13;hour=hourNow();cur=null;reset();quiet=false;Q=gagSteps(G)}}
   if(m.jimmyShow=='blimp'){const t=CFG.headlines.length?pickOne(CFG.headlines):headline();P.blimp={x:W*.8,y:HZ*.2,text:t};if(nightF(hourNow())>=.6)PLAYHOUR=13}
   if(m.jimmyShow=='title')TITLE0=T});

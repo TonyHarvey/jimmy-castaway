@@ -135,7 +135,7 @@ Use `GOARCH=arm64` for Arm laptops.
 - `xmas.js`: Jimmy in his Santa hat, loaded in December only
 - `act-*.js`: in-between poses and glances, loaded once the scene is up and never on the light setting
 
-`sound.js` sits in the same folder but isn't built: it is written by hand, and works out every sound in code. Copy it to `windows/assets` and `linux/assets` too. A scene plays a sound with `snd` in one of its steps, and mumbles its speech bubbles once its id is in `VOICED` in `jimmy-castaway.html`.
+`sound.js` sits in the same folder but isn't built: it is written by hand, and works out every sound in code. Copy it to `windows/assets` and `linux/assets` too. Boats, animals, poses and props bring their own sounds to a scene, and speech bubbles are mumbled. A step can play something else with `snd`.
 
 Any picture that is missing falls back to a simple built-in drawing.
 

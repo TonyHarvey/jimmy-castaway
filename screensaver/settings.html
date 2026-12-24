@@ -162,7 +162,7 @@ Settings:[
 ['Sound',()=>{const any=S.soundIsland||S.soundScenes,off=!any,hour=(k,l)=>el('select',{ariaLabel:l,disabled:off||!S.soundQuiet,onchange(){S[k]=+this.value;save()}},...Array.from({length:24},(_,h)=>el('option',{value:h,selected:S[k]==h},String(h).padStart(2,'0')+':00')));
  const vol=el('input',{type:'range',id:'vol',min:0,max:100,step:5,value:S.soundVol,disabled:off,oninput(){S.soundVol=+vol.value;save()}});
  return[el('p',{},'Jimmy is silent unless you switch these on.'),check('Sounds of the island','soundIsland',{redraw:1,note:'Waves, gulls, the campfire, rain and thunder.'}),
- check('Sounds in the scenes','soundScenes',{redraw:1,note:'Mumbling and silly noises. Five scenes have them so far: The skinny jab, Nessie, Fireworks, The radio, and chapter 5 of the story.'}),
+ check('Sounds in the scenes','soundScenes',{redraw:1,note:'Mumbling, engines, animals and silly noises.'}),
  el('div',{className:'row'+(off?' off':'')},el('label',{htmlFor:'vol'},'Volume '),vol),
  check('Quiet hours','soundQuiet',{disabled:off,redraw:1,num:el('span',{},' from ',hour('soundFrom','Quiet from'),' to ',hour('soundTo','Quiet until')),note:'No sound at all between these times. The small picture here ignores them, so you can still try things out.'}),
  btn('Play a scene with sound',()=>{live({jimmyPlay:'radio'});$('cap').textContent='Playing: The radio'+(S.soundScenes?'':' (scene sounds are off)')})]}],
