@@ -9,21 +9,22 @@ def unit(v): return v/np.linalg.norm(v)
 HANDS=dict(wave='open',startled='open',jacks='open',stretch='open',yoga='open',facepalm='open',lookout='flat',clap='open',shake='open',point='point',fist='fist',throw='fist',skim='fist',cast='grip',fish='grip',reel='grip',sweep='grip',sword='grip',umbrella='grip',hold='grip',fan='grip',scope='grip',phone='grip',read='grip',drink='grip',write='grip',carve='grip',crouch='open',dizzy='open',dance='open')
 FACE=dict(startled=dict(lid=-.7,look=(6,-4)),lie=dict(lid=1.),slump=dict(lid=.35,look=(4,14)),facepalm=dict(lid=.8),dizzy=dict(lid=.25),lookup=dict(lid=-.3,look=(4,-14)),lookout=dict(lid=.15),read=dict(lid=.25,look=(4,16)),write=dict(lid=.25,look=(4,16)),fist=dict(lid=.3),wave=dict(lid=-.4),shake=dict(lid=-.2,look=(0,-12)),yoga=dict(lid=1.),stretch=dict(lid=.9),scope=dict(lid=.3),dance=dict(lid=.4),uke=dict(lid=.45,look=(4,14)),juggle=dict(lid=-.3,look=(2,-14)),hiccup=dict(lid=-.4),jacks=dict(lid=-.1),reel=dict(lid=-.3),run=dict(lid=-.35),sword=dict(lid=.2),crouch=dict(lid=-.1,look=(4,10)),cross=dict(lid=.3),hold=dict(lid=0.,look=(6,-2)),bow=dict(lid=.8))
 STANCE=('stand','hold','lookup','admire','slump','umbrella','read','lookout','cross','phone','scope','point','scratch','facepalm')      # poses where the weight rests on one leg
-def hand(S,wr,d,inner,kind,col,s=1.12):
+def hand(S,wr,d,inner,kind,col,s=1.12,hw=1.):
     """wr wrist, d forearm direction, inner the way the palm faces."""
     d=unit(d); inner=unit(inner-d*(inner@d)); side=np.cross(d,inner); pc=wr+d*.052*s
     S.ell(pc,(.040*s,.024*s,.050*s),col,k=.022,R=np.stack([side,inner,d],1))
-    tips=[]; curl=dict(open=.12,flat=.02,relax=.55,fist=1.6,grip=1.45,point=1.6)[kind]
+    tips=[]; curl=dict(open=.12,flat=.02,relax=.55,fist=1.6,grip=1.45,point=1.6)[kind]; curl=.55+(curl-.55)*hw
     for i in range(4):
-        o=(i-1.5); base=pc+side*o*.0225*s+d*.040*s; c=.03 if (kind=='point' and i==3) else curl; spread=o*(.16 if kind=='open' else .03); p=[base]; a=0.
+        o=(i-1.5); base=pc+side*o*.0225*s+d*.040*s; c=.55+(.03-.55)*hw if (kind=='point' and i==3) else curl; spread=o*(.03+.13*hw if kind=='open' else .03); p=[base]; a=0.
         for L in (.036,.030,.024):
             a+=c; v=d*np.cos(a)+inner*np.sin(a)+side*spread; p.append(p[-1]+unit(v)*L*s*(.92 if i in(0,3) else 1.04))
         q=unit(p[-1]-p[-2]); nl=unit(np.cross(side,q)); nl=nl if nl@inner<0 else -nl; tips.append((p[-1]+nl*.0095*s+q*.003*s,np.stack([side,nl,q],1)))
         S.path(p,np.array([.0162,.0158,.0150,.0135])*s,col*(.97+.03*(i%2)),.004)
     for i in range(4): S.ell(pc+side*(i-1.5)*.0225*s+d*.036*s-inner*.014*s,(.012*s,)*3,jm.PINK*.35+col*.65,k=.012)      # knuckles
     th=side*.036*s; t0=pc+th-d*.012*s
-    if kind in('fist','grip'): pts=[t0,t0+side*.012*s+d*.03*s+inner*.012*s,pc+inner*.052*s+side*.012*s+d*.034*s,pc+inner*.056*s-side*.010*s+d*.036*s]
-    else: pts=[t0,t0+side*.024*s+d*.018*s,t0+side*.040*s+d*.044*s+inner*.008*s]
+    lay=[t0,t0+side*.024*s+d*.018*s,t0+side*.032*s+d*.031*s+inner*.004*s,t0+side*.040*s+d*.044*s+inner*.008*s] if hw<1 else [t0,t0+side*.024*s+d*.018*s,t0+side*.040*s+d*.044*s+inner*.008*s]
+    pts=[t0,t0+side*.012*s+d*.03*s+inner*.012*s,pc+inner*.052*s+side*.012*s+d*.034*s,pc+inner*.056*s-side*.010*s+d*.036*s] if kind in('fist','grip') else lay
+    if hw<1 and kind in('fist','grip'): pts=[x*(1-hw)+y*hw for x,y in zip(lay,pts)]
     S.path(pts,np.array([.0205,.019,.0165,.0145][:len(pts)])*s,jm.PINK*.4+col*.6,.008)
     if kind!='fist': [S.ell(c,(.0095*s,.0035*s,.0105*s),jm.LIGHT*1.2,k=.002,R=R) for c,R in tips]      # nails
     return pc+inner*.030*s+d*.02*s
@@ -53,6 +54,7 @@ class Figure:
         for x in s.tmp:
             m=x.data; hc=x.type=='CURVES'; bpy.data.objects.remove(x)
             if m and m.users==0: (bpy.data.hair_curves if hc else bpy.data.meshes).remove(m)
+        fl='hand' in o; hw=o.get('hand',1.); ss=lambda v,a,b:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))      # a flowing set: every switch below becomes a gradual change
         s.tmp=[]; SK,PINK,LIGHT=jm.SK,jm.PINK,jm.LIGHT; skb=s.look.get('shirt') is None; F=FACE.get(name,{}); kind=HANDS.get(name,'relax'); rot2=o.get('rot') or 0
         if name in STANCE and not o.get('hx'): hx=.020; o=dict(o,hx=hx,roll=o.get('roll',0.)-1.8)
         lean=o['lean']; RL=rot((0,1,0),o.get('roll',0.))@rot((1,0,0),np.degrees(lean)); sitting=o['hip']>-15
@@ -60,34 +62,37 @@ class Figure:
         # ---- legs first: they decide where the ground is
         legs=[]
         for q,(a,b) in((-1,o['rl']),(1,o['ll'])):
-            out=.10 if sitting else .06; hip=V(q*.098,0,.0); kn=hip+fwd(a,q*out)*.225; an=kn+fwd(b,q*.03)*.240; kn=kn-V(hx*.5,0,0); an=an-V(hx,0,0)      # hips over one foot, both feet where they were
-            fa=np.clip(b+np.pi/2,.75,3.0); Rz=rot((0,0,1),np.degrees(q*(.30 if q<0 or name not in STANCE else .48))); fd=Rz@fwd(fa); up=Rz@V(0,-np.sin(fa-np.pi/2),np.cos(fa-np.pi/2)); up=unit(up-fd*(up@fd)); legs.append((q,hip,kn,an,fd,up,b))
+            out=(.06+.04*ss(o['hip'],-32,-12) if fl else .10 if sitting else .06); hip=V(q*.098,0,.0); kn=hip+fwd(a,q*out)*.225; an=kn+fwd(b,q*.03)*.240; kn=kn-V(hx*.5,0,0); an=an-V(hx,0,0)      # hips over one foot, both feet where they were
+            fa=np.clip(b+np.pi/2,.75,3.0); Rz=rot((0,0,1),np.degrees(q*(.30+.18*o['feet']*(q>0) if fl else .30 if q<0 or name not in STANCE else .48))); fd=Rz@fwd(fa); up=Rz@V(0,-np.sin(fa-np.pi/2),np.cos(fa-np.pi/2)); up=unit(up-fd*(up@fd)); legs.append((q,hip,kn,an,fd,up,b))
         low=min(min((an-up*.075)[2],(an-up*.05+fd*.19)[2]) for _,_,_,an,fd,up,_ in legs)
-        if sitting: low=min(low,-.185) if name!='lie' else low
+        if sitting or fl: low=min(low,-.185) if name!='lie' else low
         # ---- skin
         S=SDF((-.75,-.95,-.62),(.75,.75,1.15),.0062); lk=s.look; dirs={}; arms=[]
         for q,(a,b) in((-1,o['ra']),(1,o['la'])):
-            if name=='fist' and q<0: a,b=a+.45,b+.30       # keep the raised fist clear of his face
+            if name=='fist' and q<0: a,b=a+.45*hw,b+.30*hw       # keep the raised fist clear of his face
             rest=abs(a)<.22 and abs(b)<.35                  # hanging arms: a little bend, a little away from the body, never quite alike
-            if rest: a,b=a-.05-.05*(q>0),b+.20+.10*(q>0)
-            reach=max(0,np.sin(a)); up2=max(0,-np.cos(a)); o1=q*(.20+.16*reach-.05*up2+(.22 if a<-.3 else 0)+(.05 if rest else 0))
+            rw=(1-ss(abs(a),.18,.55))*(1-ss(abs(b),.30,.80)) if fl else float(rest); a,b=a-rw*(.05+.05*(q>0)),b+rw*(.20+.10*(q>0))
+            reach=max(0,np.sin(a)); up2=max(0,-np.cos(a)); o1=q*(.20+.16*reach-.05*up2+(.22*ss(-a,.12,.42) if fl else .22 if a<-.3 else 0)+.05*rw)
             inn=-.42*max(0,np.sin(b)) if abs(np.sin(b))>.5 and name not in('wave','jacks','startled','yoga','stretch','point','lie') else .06
-            if name=='cross': inn=-.75
-            if a<-.3 and b>.3: inn=-.55      # hand on hip
-            if name in('facepalm','phone','scratch') and q<0: inn=-.62
+            if fl:      # the way the forearm crosses the body: the hanging arm's and the pose's, blended by hw
+                hip_=ss(-a,.12,.42)*ss(b,.1,.5); in_=lambda free:(lambda w:(.06*(1-w)-.42*max(0,np.sin(b))*w)*(1-hip_)-.55*hip_)(0. if free else ss(abs(np.sin(b)),.30,.70)); mine=-.75 if name=='cross' else -.62 if name in('facepalm','phone','scratch') and q<0 else in_(name in('wave','jacks','startled','yoga','stretch','point','lie')); inn=in_(False)*(1-hw)+mine*hw
+            if name=='cross' and not fl: inn=-.75
+            if a<-.3 and b>.3 and not fl: inn=-.55      # hand on hip
+            if name in('facepalm','phone','scratch') and q<0 and not fl: inn=-.62
             fb=fwd(b,q*inn if inn>0 else -q*abs(inn)); dirs[q]=(fwd(a,o1),fb); arms.append((q,a,b,inn,fb))
         K=s.skel(lean,o.get('roll',0.),dirs,{q:(hip,kn,an) for q,hip,kn,an,*_ in legs},o.get('shrug',0.),br)
         s.K=K; s.body(S,K); arms_,arms=arms,[]
         if skb: S.ell(U(0,-.292,.735),(.016,.02,.02),PINK*.5,k=.016,op='sub')
         for q,a,b,inn,fb in arms_:
             sh,el,wr=K['arm'][q]; arms.append((q,sh,el,wr,fb))
-            inner=V(-q,0,.0)-.35*fwd(b+np.pi/2)*-1
+            inner=in0=V(-q,0,.0)-.35*fwd(b+np.pi/2)*-1
             if kind=='grip': inner=V(-q*.6,0,0)+fwd(b+np.pi/2)*.8*1.
             if name in('lookout',): inner=V(0,0,-1)
             if name in('wave','jacks','startled') : inner=V(-q*.2,-1,0)
             if name in('facepalm','scratch') and q<0: inner=V(.3,.9,-.2)
+            if fl: inner=in0*(1-hw)+inner*hw+V(0,-.02,0)
             k2=kind if (q<0 or name in('wave','startled','jacks','stretch','yoga','clap','shake','crouch','dizzy','fish','reel','cast','sweep','read','scope','carve','dance','juggle')) else 'relax'
-            hp=hand(S,wr,fb,inner,k2,SK)
+            hp=hand(S,wr,fb,inner,k2,SK,hw=hw if fl else 1.)
             if q<0: s.pts['hand']=hp; s.pts['hdir']=fb
             if q<0 and name=='uke': f0=fwd(1.5,q*inn if inn>0 else -q*abs(inn)); s.pts['strum']=el+f0*.235+f0*float((hp-wr)@fb)     # where the strumming hand rests: the ukulele hangs here and stays put
             else: s.pts['hand2']=hp
@@ -121,13 +126,13 @@ class Figure:
         head=U(0,-.045,1.315)
         s.h.location=head; s.pts['head']=head
         nod=np.degrees(lean*.55+o['head']*.8); s.h.rotation_mode='XYZ'; hy=-30 if name!='lie' else -58
-        if name in('facepalm',): nod+=12
+        if name in('facepalm',): nod+=12*hw
         s.h.rotation_euler=np.radians((3+nod+o.get('nod',0),3+o.get('roll',0)*.4,hy+o.get('turn',0))); s.sway(o.get('sway',0.))
         L=(o['lid'] if o.get('lid') is not None else F.get('lid',.05)) if lid is None else lid; s.tmp+=jm.eyes(s.M,s.h,o.get('look') or F.get('look',(10,4)),L)
         s.pts['low']=low; s.pts['seat']=V(0,.05,-.185); s.pts['heel']=min((an-up*.075 for _,_,_,an,_,up,_ in legs),key=lambda v:v[1])
         s.legs=legs; s.arms=arms; s.pts.pop('tip',None)
         if o.get('rod') is not None: s.rod(o['rod'])
-        if name=='uke': s.uke()
+        if name=='uke' and hw>.4: s.uke()
     def skel(s,lean,roll,dirs,leg,shrug=0.,br=0.):
         """Joint positions. dirs: arm directions per side; leg: (hip, knee, ankle) per side."""
         RL=rot((0,1,0),roll)@rot((1,0,0),np.degrees(lean)); U=lambda x,y,z: RL@V(x,y,z-.50); K=dict(lean=lean,roll=roll,RL=RL,U=U,arm={},leg=leg,dirs=dirs,shrug=shrug,br=br); B={'trunk':(U(0,0,.62),U(0,0,1.02))}
@@ -228,7 +233,9 @@ class Figure:
             if lk.get('tie'):
                 t=lin(lk['tie']); zs=np.linspace(1.045,.66,14); pt=[mid(z)+fw*.013 for z in zs]
                 for i in range(13):
-                    a,b=pt[i],pt[i+1]; ax=unit(b-a); sd=ex; nn=np.cross(ax,sd); wd=.016+.021*np.clip((i-1)/9,0,1)*(1 if i<12 else .45); D.ell((a+b)/2,(wd,.0075,np.linalg.norm(b-a)*.85),t,k=.016,R=np.stack([sd,nn,ax],1))
+                    a,b=pt[i],pt[i+1]
+                    if np.linalg.norm(b-a)<.004: b=a-RE[:,2]*.02      # two neighbours that found the same button of the shirt
+                    ax=unit(b-a); sd=ex; nn=np.cross(ax,sd); wd=.016+.021*np.clip((i-1)/9,0,1)*(1 if i<12 else .45); D.ell((a+b)/2,(wd,.0075,np.linalg.norm(b-a)*.85),t,k=.016,R=np.stack([sd,nn,ax],1))
                 D.ell(mid(1.055)+fw*.018,(.023,.014,.020),t*.9,k=.004,R=RE); s.add(D.mesh('tie',s.M['silk'],.5))
             else: [D.ell(mid(z)+fw*.007,(.0095,.0045,.0095),lin('#f4efe4'),k=.001,R=RE) for z in(1.0,.93,.86,.79,.72)]; s.add(D.mesh('buttons',s.M['varnish'],.2))
         arms=[(q,*s.K['arm'][q],0) for q in(-1,1)]

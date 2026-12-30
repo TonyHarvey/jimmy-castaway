@@ -123,27 +123,27 @@ function fireOver(c,put){// the same place with the campfire burning, laid over 
  if(!MX.f||!LT||LT.f<.01)return;if(fc.width!=cv.width||fc.height!=cv.height){fc.width=cv.width;fc.height=cv.height}
  FQ.setTransform(1,0,0,1,0,0);FQ.globalCompositeOperation='source-over';FQ.clearRect(0,0,fc.width,fc.height);FQ.setTransform(D*S,0,0,D*S,D*OX,D*OY);put(FQ);FQ.globalCompositeOperation='destination-out';fireShades(FQ);
  c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=LT.f;c.drawImage(fc,0,0);c.restore()}
-function litShade(c,s,x,f,t,p,k,al){const sh=s['sh'+k],im=sh&&artImg(sh.src);if(!im)return;const n=s.frames||1,i=frameOf(s,n,t,p),z=sh.scale,cols=max(1,Math.floor(im.naturalWidth/sh.w));
+function litShade(c,s,x,f,t,p,k,al){const sh=s['sh'+k],im=sh&&artImg(sh.src);if(!im)return;const n=s.frames||1,i=Math.floor(frameOf(s,n,t,p)/(sh.step||1)),z=sh.scale,cols=max(1,Math.floor(im.naturalWidth/sh.w));
  c.save();c.globalAlpha=al;if('denm'.includes(k))c.globalCompositeOperation='multiply';c.translate(x,gy(x)+1);c.rotate(Math.atan2(gy(x+18)-gy(x-18),36));c.scale(f,k[0]=='f'?2.4:2.3);c.drawImage(im,(i%cols)*sh.w,Math.floor(i/cols)*sh.h,sh.w,sh.h,-sh.anchor[0]*z,-sh.anchor[1]*z,sh.w*z,sh.h*z);c.restore()}
 /* The same people and things in the other lights: assets/lit-<light>-<part>.js, light d (dusk), n (moon) or f (campfire). Loaded when that light is near and let go again
    a while after it has passed, so only what the hour needs is ever held. */
 const LF={};let litAt=0;
-function litGroups(){const a=ART.acts||{},ax=ART.actsX||{},g=ART.guests;return{jimmy:[ART.poses],jimmyact:[a],jimmyx:[ART.posesX],jimmyxact:[ax],things:[ART.visitors,ART.items],guests:g,guestsact:g}}
-function litParts(){const x=MON==11&&Object.keys(ART.posesX).length,act=ART.actsOn;return[x?'jimmyx':'jimmy','guests','things'].concat(act?[x?'jimmyxact':'jimmyact','guestsact']:[])}
+function litGroups(){const a=ART.acts||{},ax=ART.actsX||{},g=ART.guests;return{jimmy:[ART.poses],jimmyact:[a],jimmyx:[ART.posesX],jimmyxact:[ax],things:[ART.visitors,ART.items],guests:g,guestsact:g,...Object.fromEntries((ART.flowFiles||[]).map(w=>['f'+w,ART.flow&&ART.flow[w]?[ART.flow[w]]:[]]))}}
+function litParts(){const x=MON==11&&Object.keys(ART.posesX).length,act=ART.actsOn;return[x?'jimmyx':'jimmy','guests','things'].concat(act&&(x||!ART.flowFiles)?[x?'jimmyxact':'jimmyact']:act?['jimmyact']:[],act&&!ART.flowFiles?['guestsact']:[],flowOn()?flowWho().filter(flowSet).map(w=>'f'+w):[])}
 function applyLit(k,part){const m=(window.JIMMY_LIT||{})[k+'-'+part];if(!m)return;const g=litGroups()[part],put=(to,from)=>{for(const n in from)if(to[n])to[n].lit=Object.assign(to[n].lit||{},from[n])};
- if(Array.isArray(g))for(const q of g)put(q,m);else for(const n in m)if(g[n])put(g[n],m[n])}
-function loadLit(k){for(const p of litParts()){const id=k+'-'+p,q=LF[id]||(LF[id]={k,p,used:T});q.used=T;if(q.on||q.bad)continue;q.on=1;const go=()=>{q.ok=1;applyLit(k,p)};
+ if(!g)return;if(Array.isArray(g))for(const q of g)put(q,m);else for(const n in m)if(g[n])put(g[n],m[n])}
+function loadLit(k){for(const p of litParts()){if(k=='m'&&!(p=='things'||p[0]=='f'))continue;const id=k+'-'+p,q=LF[id]||(LF[id]={k,p,used:T});q.used=T;if(q.on||q.bad)continue;q.on=1;const go=()=>{q.ok=1;applyLit(k,p)};
  (window.JIMMY_LIT||{})[id]?go():script('lit-'+id+'.js',()=>{q.own=1;go()},()=>{q.bad=1})}}
-function dropLit(q){const ks=q.k=='f'?['fa','fb']:[q.k],m=(window.JIMMY_LIT||{})[q.k+'-'+q.p]||{},g=litGroups()[q.p],off=(to,from)=>{for(const n in from){for(const w of ks){delete IMG[from[n][w]];if(to[n]&&to[n].lit)delete to[n].lit[w]}}};
+function dropLit(q){const ks=q.k=='f'?['fa','fb']:[q.k],m=(window.JIMMY_LIT||{})[q.k+'-'+q.p]||{},g=litGroups()[q.p]||[],off=(to,from)=>{for(const n in from){for(const w of ks){delete IMG[from[n][w]];if(to[n]&&to[n].lit)delete to[n].lit[w]}}};
  if(Array.isArray(g))for(const t of g)off(t,m);else for(const n in m)if(g[n])off(g[n],m[n]);if(q.own)delete window.JIMMY_LIT[q.k+'-'+q.p];delete LF[q.k+'-'+q.p]}
 function fetchLit(){// have the pictures for this light ready before anybody needs them, a few at a time
- if(!LT||!ART||T<litAt)return;litAt=T+.1;const next=sceneMix((hour+.15)%24)[1],nm={dusk:'d',night:'n'}[next],need=new Set([LT.a,LT.b,nm,LT.night?'f':0].filter(k=>k&&k!='y'));
+ if(!LT||!ART||T<litAt)return;litAt=T+.1;const next=sceneMix((hour+.15)%24)[1],nm={dusk:'d',night:'n'}[next],need=new Set([LT.a,LT.b,nm,LT.night?'f':0,ART.marks&&FX&&(LT.night>.1||P.gloom>.3||P.wx.lightning>T||P.rk.length)?'m':0].filter(k=>k&&k!='y'));
  for(const k of need)loadLit(k);if(!lapse)for(const id in LF)if(LF[id].ok&&T-LF[id].used>90)dropLit(LF[id]);
  let n=0;const get=u=>{if(u&&!IMG[u]){artImg(u);n++}return n>5},want=[...need].flatMap(k=>k=='f'?['fa','fb']:k),G=litGroups(),ps=litParts();
- for(const g of new Set(ps.flatMap(p=>Array.isArray(G[p])?G[p]:Object.values(G[p]))))for(const k in g){const s=g[k];if(s.lit)for(const w of want)if(get(s.lit[w]))return;for(const w of SHK)if(s[w]&&get(s[w].src))return}}
+ for(const g of new Set(ps.filter(p=>p[0]!='f').flatMap(p=>Array.isArray(G[p])?G[p]:Object.values(G[p]))))for(const k in g){const s=g[k];if(s.lit)for(const w of want)if(get(s.lit[w]))return;for(const w of SHK)if(s[w]&&get(s[w].src))return}}
 const SHK=['shy','shz','shd','she','shn','shm','shfa','shfb'];
-function everyone(fn){const j=jimmySprite(1);if(j&&J.o)fn(j.s,J.x+J.o.dx,J.sf||J.f,J.t,J.p);for(const g of GUESTS){const q=!g.swim&&guestSprite(g);if(q)fn(q.s,g.x,g.f||1,g.t,clamp(g.t/(g.d||2)))}}
-function fireShades(c){everyone((s,x,f,t,p)=>litShade(c,s,x,f,t,p,(FIRE-x)*f>0?'fa':'fb',clamp(1.3-abs(x-FIRE)/260)*.95))}
+function everyone(fn){const j=jimmySprite(1),F=J.av&&J.av.flow&&flowJim();if(F&&J.o){for(const[s,i,a]of flowShade(F,{s:J.av.s,i:J.av.i,n:J.av.at}))fn(s,J.x+J.o.dx,J.sf||J.f,i,i/s.frames,a)}else if(j&&J.o)fn(j.s,J.x+J.o.dx,J.sf||J.f,J.t,J.p);for(const g of GUESTS){const G_=g.fr&&flowSet(g.look);if(G_&&!g.swim){for(const[s,i,a]of flowShade(G_,g.fr))fn(s,g.x,g.sf||g.f||1,i,i/s.frames,a);continue}const q=!g.swim&&guestSprite(g);if(q)fn(q.s,g.x,g.f||1,g.t,clamp(g.t/(g.d||2)))}}
+function fireShades(c){everyone((s,x,f,t,p,al=1)=>litShade(c,s,x,f,t,p,(FIRE-x)*f>0?'fa':'fb',clamp(1.3-abs(x-FIRE)/260)*.95*al))}
 function litSpr(c,s,i,cols,fw,fh,a,k,day){// this picture as the light of the moment would show it (the plain one is the day's); false when it has none
  if(!LT)return false;const L=s.lit||{},pic=w=>w=='y'?day:L[w]&&artImg(L[w]),base=pic(LT.a);if(!base||!s.lit&&(LT.a!='y'||LT.b))return false;
  const g0=c.globalAlpha,put=(im,al)=>{if(im&&al>.004){c.globalAlpha=g0*al;c.drawImage(im,(i%cols)*fw,Math.floor(i/cols)*fh,fw,fh,-a[0]*k,-a[1]*k,fw*k,fh*k)}};
@@ -202,10 +202,10 @@ function propShade(c,k,x,al,wd=1){// the long shadow of the crab and the bigger 
  const z=(s.scale||1),a=s.anchor||[fw/2,fh];for(const[w,t]of[[LT.a,LT.b?1-LT.t:1],[LT.b,LT.t]])if(w&&t>.02){const F=FALL[w];c.save();c.globalAlpha=F[2]*t*min(1,al);if(w!='y')c.globalCompositeOperation='multiply';c.translate(x,gy(x)-3);c.rotate(Math.atan2(gy(x+18)-gy(x-18),36));c.transform(1,0,-F[0],-F[1],0,0);c.drawImage(cs[i],-a[0]*z*wd,-a[1]*z,fw*z*wd,fh*z);c.restore()}}
 function shadow3(c,N,Wm){// Jimmy's, his visitors' and the props' shadows on the sand: a soft dark patch where they touch it, the sun's or moon's shadow, and at night the campfire's
  const spot=(x,rx,ry,a,dy)=>{const y=gy(x)+(dy||0),g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,`rgba(44,28,26,${a})`);g.addColorStop(.45,`rgba(44,28,26,${a*.62})`);g.addColorStop(1,'rgba(44,28,26,0)');c.save();c.translate(x,y);c.rotate(Math.atan2(gy(x+12)-gy(x-12),24));c.scale(rx,ry);c.fillStyle=g;c.beginPath();c.arc(0,0,1,0,TAU);c.fill();c.restore()};
- const who=(s,x,f,t,p,lift,wide)=>{const k=clamp(1-lift/60);if(!wide)spot(x,22*(1+lift/90),4.4,.58*k,-1.5);if(LITART){if(LT&&s.shy){for(const[w,q]of[[LT.a,LT.b?1-LT.t:1],[LT.b,LT.t]])if(w&&q>.02)litShade(c,s,x,f,t,p,f>0?w:{y:'z',d:'e',n:'m'}[w],q*k*(P.gloom>.3?.4:w=='n'?.8:1));return}}const low=min(1,max(Wm*1.5,N*1.2)),g=(P.gloom>.3?.5:1)*k;if(low<.98)castShadow(c,s,x,f,t,p,1,(1-low)*g);if(low>.02)castShadow(c,s,x,f,t,p,-1,low*g,0,-2.3);// the low sun and the moon stand behind him, so his shadow comes towards us
+ const who=(s,x,f,t,p,lift,wide,al=1)=>{const k=clamp(1-lift/60)*al;if(!wide)spot(x,22*(1+lift/90),4.4,.58*k,-1.5);if(LITART){if(LT&&s.shy){for(const[w,q]of[[LT.a,LT.b?1-LT.t:1],[LT.b,LT.t]])if(w&&q>.02)litShade(c,s,x,f,t,p,f>0?w:{y:'z',d:'e',n:'m'}[w],q*k*(P.gloom>.3?.4:w=='n'?.8:1));return}}const low=min(1,max(Wm*1.5,N*1.2)),g=(P.gloom>.3?.5:1)*k;if(low<.98)castShadow(c,s,x,f,t,p,1,(1-low)*g);if(low>.02)castShadow(c,s,x,f,t,p,-1,low*g,0,-2.3);// the low sun and the moon stand behind him, so his shadow comes towards us
   const fd=x-FIRE,near=P.fire*N*clamp(1.25-abs(fd)/190);if(!LITART&&near>.05&&!wide)castShadow(c,s,x,f,t,p,fd>0?1:-1,near*(.8+.12*sin(T*11)+.08*sin(T*17.3)),1)};
- const js=jimmySprite(1);if(js&&J.o)who(js.s,J.x+J.o.dx,J.sf||J.f,J.t,J.p,js.s.bob?max(0,-J.o.dy):0,J.pose=='lie');
- for(const g of GUESTS){const q=!g.swim&&guestSprite(g);if(q)who(q.s,g.x,g.f||1,g.t,clamp(g.t/(g.d||2)),0)}
+ const js=jimmySprite(1),F_=J.av&&J.av.flow&&flowJim();if(F_&&J.o)for(const[s,i,a]of flowShade(F_,{s:J.av.s,i:J.av.i,n:J.av.at}))who(s,J.x+J.o.dx,J.sf||J.f,i,i/s.frames,0,J.pose=='lie',a);else if(js&&J.o)who(js.s,J.x+J.o.dx,J.sf||J.f,J.t,J.p,js.s.bob?max(0,-J.o.dy):0,J.pose=='lie');
+ for(const g of GUESTS){const G_=!g.swim&&g.fr&&flowSet(g.look);if(G_){for(const[s,i,a]of flowShade(G_,g.fr))who(s,g.x,g.sf||g.f||1,i,i/s.frames,0,false,a);continue}const q=!g.swim&&guestSprite(g);if(q)who(q.s,g.x,g.f||1,g.t,clamp(g.t/(g.d||2)),0)}
  const g1=P.gloom>.3?.4:1;if(!crab.hide)propShade(c,crabArt(),crab.x,g1,crab.thin?.58:1);if(P.castle>.3)propShade(c,'castle',CX,P.castle*(1-P.melt)*g1);if(P.dish>.3)propShade(c,'dish',224,P.dish*g1);
  if(!crab.hide)spot(crab.x,17,3.8,.46,1);if(P.castle*(1-P.melt)>.3)spot(CX,36,6,.42*P.castle*(1-P.melt),2);if(P.dish>.3)spot(224,24,5,.42*P.dish,1)}
 function castShadow(c,s,gx,f,t,p,to,al,warm,sy=1){// to: which way it falls
@@ -320,14 +320,14 @@ function pose(n,p,t){
 /* ---------- drawn art assets (optional; falls back to code-drawn art) ---------- */
 // Loaded from window.JIMMY_ASSETS, or assets/manifest.js next to this page (works from file:// too).
 let ART=null;const IMG={};
-function artImg(src){if(!src||!ART)return null;let im=IMG[src];if(!im){im=new Image();im.onerror=()=>{im.bad=1};im.src=/^(data:|https?:|blob:|\/)/.test(src)?src:ART.base+src;IMG[src]=im}return im.complete&&im.naturalWidth&&!im.bad?im:null}
+function artImg(src){if(!src||!ART)return null;if(isFilm(src))return filmGet(src);let im=IMG[src];if(!im){im=new Image();im.onerror=()=>{im.bad=1};im.src=/^(data:|https?:|blob:|\/)/.test(src)?src:ART.base+src;IMG[src]=im}return im.complete&&im.naturalWidth&&!im.bad?im:null}
 function xmasArt(){if(!ART||!ART.xmasFile||ART.xmasOn||!CFG.seasons||new Date().getMonth()!=11)return;ART.xmasOn=true;
  const go=()=>{ART.posesX=window.JIMMY_XMAS||{};for(const k in ART.posesX)artImg(ART.posesX[k].src);for(const id in LF)if(LF[id].ok)applyLit(LF[id].k,LF[id].p)};window.JIMMY_XMAS?go():script(ART.xmasFile,go)}
 const extras3=g=>{for(const k in g)for(const q of[g[k].shr,g[k].shl,g[k].key])if(q)artImg(q.src)};// shadows and back light, fetched early so that they never pop in
 function loadArt(j,base){if(!j||typeof j!='object')return;LITART=!!j.lit;const jm=j.jimmy||{};ART={base:base!=null?base:(j.base||'assets/'),poses:jm.poses||{},posesX:jm.xmas||{},jfb:jm.fallback||null,guests:j.guests||{},layers:j.layers||{},visitors:j.visitors||{},items:j.items||{}};
  for(const g of[ART.poses,ART.posesX,ART.layers,ART.visitors,ART.items,...Object.values(ART.guests)])for(const k in g)artImg(g[k]&&g[k].src);
  setTimeout(()=>{for(const g of[ART.poses,ART.posesX,...Object.values(ART.guests)])extras3(g)},PRE?0:1500);
- ART.xmasFile=jm.xmasFile;ART.actFiles=j.acts;setTimeout(loadActs,PRE?0:4000);xmasArt()
+ ART.xmasFile=jm.xmasFile;ART.actFiles=j.acts;ART.flowFiles=j.flow;ART.marks=j.marks;setTimeout(loadActs,PRE?0:4000);xmasArt()
  if(j.scenes&&j.scenes.length){SCN=j.scenes;SCT=performance.now()}}
 // the acting comes last, when the scene is already up, and never on the light setting
 function loadActs(){if(!ART||!ART.actFiles||ART.actsOn||CFG.quality=='light'||!FX)return;ART.actsOn=1;const xm=CFG.seasons&&new Date().getMonth()==11,A_=()=>window.JIMMY_ACTS||{},go=()=>{const a=A_();ART.acts=a.jimmy;ART.actsX=a.jimmyx;for(const k in a.guests||{})if(ART.guests[k])Object.assign(ART.guests[k],a.guests[k]);for(const g of[xm?ART.actsX:ART.acts,...Object.values(a.guests||{})]){for(const k in g||{})artImg(g[k].src);extras3(g||{})}for(const id in LF)if(LF[id].ok)applyLit(LF[id].k,LF[id].p)};
@@ -336,12 +336,12 @@ window.JIMMY_ASSETS_LOAD=j=>loadArt(j);
 function spr(k,g){const s=ART&&ART[g]&&ART[g][k];if(!s)return null;const im=artImg(s.src);return im?{s,im}:null}
 // sprite fields: src, frames, fps, mode loop|once|progress, w/h (frame size px), anchor [x,y] px, scale (world units per px), hand/tip/crown [x,y] (or one per frame)
 function frameOf(s,n,t,p){if(s.mode=='pick')return min(n-1,t|0);let i=s.mode=='progress'?min(n-1,Math.floor(clamp(p||0)*n)):Math.floor(t*(s.fps||8));return s.mode=='once'?min(n-1,i):((i%n)+n)%n}
-function drawSpr(c,s,im,t,p,blink){const n=max(1,s.frames|0||1),fw=s.w||im.naturalWidth/n,fh=s.h||im.naturalHeight,cols=max(1,Math.floor(im.naturalWidth/fw)),i0=frameOf(s,n,t,p),i=blink?n:i0;
+function drawSpr(c,s,im,t,p,blink,mix_){const n=max(1,s.frames|0||1),fw=s.w||im.naturalWidth/n,fh=s.h||im.naturalHeight,cols=max(1,Math.floor(im.naturalWidth/fw)),i0=frameOf(s,n,t,p),i=blink?n:i0;
  const a=s.anchor||[fw/2,fh],k=s.scale||1,sm=c.imageSmoothingEnabled;{const m=c.getTransform(),e=Math.hypot(m.a,m.b)*k;c.imageSmoothingEnabled=S3()||e<1;if(c.imageSmoothingEnabled)c.imageSmoothingQuality='high'}
- const done=litSpr(c,s,i,cols,fw,fh,a,k,im);if(!done){if(LT&&LITART&&LT.a!='y'&&!LT.t)c.filter=LT.a=='n'?'brightness(.42) saturate(.8)':'brightness(.62) sepia(.25)';c.drawImage(im,(i%cols)*fw,Math.floor(i/cols)*fh,fw,fh,-a[0]*k,-a[1]*k,fw*k,fh*k);c.filter='none'}c.imageSmoothingEnabled=sm;
+ const done=litSpr(c,s,i,cols,fw,fh,a,k,im);if(!done){if(LT&&LITART&&LT.a!='y'&&!LT.t)c.filter=LT.a=='n'?'brightness(.42) saturate(.8)':'brightness(.62) sepia(.25)';c.drawImage(im,(i%cols)*fw,Math.floor(i/cols)*fh,fw,fh,-a[0]*k,-a[1]*k,fw*k,fh*k);c.filter='none'}live(c,s,i,cols,fw,fh,a,k,im);if(mix_>.03&&!blink){const j=(i+1)%10,g0=c.globalAlpha;c.globalAlpha=g0*mix_;litSpr(c,s,j,cols,fw,fh,a,k,im)||c.drawImage(im,(j%cols)*fw,Math.floor(j/cols)*fh,fw,fh,-a[0]*k,-a[1]*k,fw*k,fh*k);c.globalAlpha=g0}c.imageSmoothingEnabled=sm;
  if(KEYPASS&&!done){const q=s.key,qi=q&&artImg(q.src);if(qi){const n2=max(1,Math.floor(qi.naturalWidth/q.w)),z=q.scale;KQ.setTransform(c.getTransform());KQ.globalAlpha=c.globalAlpha;KQ.drawImage(qi,(i0%n2)*q.w,Math.floor(i0/n2)*q.h,q.w,q.h,-q.anchor[0]*z,-q.anchor[1]*z,q.w*z,q.h*z)}}// the same picture lit from behind only, kept apart for light3
  return{i:i0,k,a}}
-function sprPt(s,key,r){let q=s[key];if(!Array.isArray(q))return null;if(Array.isArray(q[0]))q=q[r.i%q.length];return[(q[0]-r.a[0])*r.k,(q[1]-r.a[1])*r.k]}
+function sprPt(s,key,r){let q=s[key];if(!Array.isArray(q))return null;if(typeof q[0]!='number')q=q[r.i%q.length];if(!q)return null;return[(q[0]-r.a[0])*r.k,(q[1]-r.a[1])*r.k]}
 /* ---------- acting ----------
    Extra pictures, loaded after everything else: how he gets into a pose (<pose>-in), small business while he holds it (<pose>-act: 0-2 weight on
    the other hip, 3-5 a look at the viewer, 6 a blink; visitors also have 7-8 a nod and 9-10 a shrug) and breathing in his sleep (lie-br). */
@@ -354,9 +354,150 @@ function business(o,pose,kinds){// which extra picture to show now, or -1 for th
  if((b.w-=dt)<0||b.go){b.q=BIZ[b.go||pickOne(kinds)]();b.go=null;b.t=b.q[0][1];return b.q[0][0]}return-1}
 function nudge(o,k,w=0){if(o.bz&&!o.bz.q){if(w>0)o.bz.w=min(o.bz.w,w);else o.bz.go=k}}
 const actSet=()=>MON==11&&ART.posesX[J.pose]?(ART.actsX?'actsX':null):ART.acts?'acts':null;
+/* ---------- little films ----------
+   The movements are packed as short films (AV1 in an .ivf wrapper, see art/3d/film.py): colours on top, the see-through part below. Each one is unpacked into a sheet
+   of pictures when it is needed and thrown away again when others need the room, so they behave like any other picture. */
+const FILM={m:new Map(),px:0,max:(navigator.deviceMemory||8)<8?45e6:80e6,busy:0,wait:[],bad:typeof VideoDecoder=='undefined',gl:null,cfg:{codec:'av01.0.08M.08',hardwareAcceleration:'prefer-software',colorSpace:{primaries:'bt709',transfer:'iec61966-2-1',matrix:'bt709',fullRange:false}}};
+if(!FILM.bad)VideoDecoder.isConfigSupported({...FILM.cfg,codedWidth:288,codedHeight:1200}).then(r=>{if(!r.supported)FILM.bad=true},()=>{FILM.bad=true});
+const isFilm=u=>u.startsWith('data:video/ivf');
+function filmGet(u,s){let e=FILM.m.get(u);if(!e){if(FILM.bad)return null;e={u,s,ok:0};FILM.m.set(u,e);FILM.wait.push(e);filmNext()}e.t=performance.now();return e.ok?e.cv:null}
+function filmNext(){while(FILM.busy<3&&FILM.wait.length){const e=FILM.wait.sort((a,b)=>a.t-b.t).pop();FILM.busy++;filmOpen(e).catch(x=>{e.bad=1;if(++FILM.fails>5){FILM.bad=true;console.warn('films',x)}}).then(()=>{FILM.busy--;filmNext()})}}
+FILM.fails=0;
+async function filmOpen(e){const b=Uint8Array.from(atob(e.u.slice(e.u.indexOf(',')+1)),c=>c.charCodeAt(0)),v=new DataView(b.buffer),W=v.getUint16(12,true),H2=v.getUint16(14,true),H=H2/2,ch=[];for(let p=32;p<b.length;){const n=v.getUint32(p,true);ch.push(b.subarray(p+12,p+12+n));p+=12+n}
+ const N=ch.length,w=e.w||W,h=e.h||H,cols=max(1,min(N,Math.floor(4096/w))),cv=document.createElement('canvas');cv.width=cols*w;cv.height=h*Math.ceil(N/cols);const c=cv.getContext('2d');let i=0,err=null;
+ const d=new VideoDecoder({output:f=>{try{const g=filmGL(W,H);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,f);g.drawArrays(g.TRIANGLES,0,3);c.drawImage(g.canvas,0,g.canvas.height-H,w,h,i%cols*w,Math.floor(i/cols)*h,w,h);i++}catch(x){err=x}f.close()},error:x=>{err=x}});
+ d.configure({...FILM.cfg,codedWidth:W,codedHeight:H2});ch.forEach((data,k)=>d.decode(new EncodedVideoChunk({type:k?'delta':'key',timestamp:k*33333,data})));await d.flush();d.close();if(err||i<N)throw err||new Error('film '+i+'/'+N);
+ cv.naturalWidth=cv.width;cv.naturalHeight=cv.height;cv.film=1;cv.complete=true;e.cv=cv;e.ok=1;e.px=cv.width*cv.height;FILM.px+=e.px;if(FILM.px>FILM.max){const t=performance.now(),l=[...FILM.m.values()].filter(q=>q.ok&&t-q.t>2500).sort((a,b)=>a.t-b.t);while(FILM.px>FILM.max*.85&&l.length)filmDrop(l.shift().u)}}
+function filmDrop(u){const e=FILM.m.get(u);if(!e||!e.ok)return;FILM.px-=e.px;e.cv.width=e.cv.height=0;FILM.m.delete(u)}
+function filmGL(W,H){let g=FILM.gl;if(!g||g.isContextLost()){const cv=document.createElement('canvas');cv.width=512;cv.height=700;g=cv.getContext('webgl',{premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:true});if(!g){FILM.bad=true;throw new Error('no webgl')}
+  const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);return o},p=g.createProgram();g.attachShader(p,sh(g.VERTEX_SHADER,'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}'));
+  g.attachShader(p,sh(g.FRAGMENT_SHADER,'precision highp float;varying vec2 v;uniform sampler2D D;void main(){float a=texture2D(D,vec2(v.x,.5+v.y*.5)).g;a=clamp((a-.012)*1.02,0.,1.);gl_FragColor=vec4(min(texture2D(D,vec2(v.x,v.y*.5)).rgb,vec3(a)),a);}'));g.linkProgram(p);g.useProgram(p);
+  g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);const a=g.getAttribLocation(p,'a');g.enableVertexAttribArray(a);g.vertexAttribPointer(a,2,g.FLOAT,false,0,0);g.bindTexture(g.TEXTURE_2D,g.createTexture());for(const[k,q]of[[g.TEXTURE_MIN_FILTER,g.NEAREST],[g.TEXTURE_MAG_FILTER,g.NEAREST],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,q);FILM.gl=g}
+ if(g.canvas.width<W||g.canvas.height<H){g.canvas.width=max(g.canvas.width,W);g.canvas.height=max(g.canvas.height,H)}g.viewport(0,0,W,H);return g}
+/* ---------- flowing movement ----------
+   Everybody's movements in many small steps (assets/flow-<who>.js, their other lights in lit-<light>-f<who>.js): <pose>-in from standing or sitting,
+   <pose>-rest breathing (10 pictures that melt into each other, then the blink), <pose>-look a look at the viewer, <pose>-shrug (visitors), and every pose
+   that keeps moving under its own name. Loaded for whoever is on the island, never on the light setting. Until they are there, the plain poses are used. */
+const FLOWLOAD={},SEAT_=/^(sit|drink|write|uke)$/,RODS=/^(fish|cast|reel)$/;
+const flowSet=who=>ART&&ART.flow&&ART.flow[who];
+const flowJim=()=>flowSet(santa()?'jimmyx':'jimmy');// in December he wears his other hat
+const flowOn=()=>ART&&LITART&&ART.flowFiles&&CFG.quality!='light'&&FX&&S3()&&!PIX&&!FILM.bad;
+const santa=()=>MON==11&&Object.keys(ART.posesX).length>0;
+function flowWho(){const me=santa()?'jimmyx':'jimmy',w=ART.flowFiles.includes(me)?[me]:[];for(const g of GUESTS)if(ART.flowFiles.includes(g.look)&&!w.includes(g.look))w.push(g.look);return w}
+function flowFetch(){// have the movements of everyone here at hand; let a visitor's go two minutes after leaving
+ if(!flowOn()||T<(FLOWLOAD.at||0))return;FLOWLOAD.at=T+.25;for(const w of flowWho()){const q=FLOWLOAD[w]||(FLOWLOAD[w]={});q.used=T;if(q.on||q.bad)continue;q.on=1;
+  const go=()=>{const d=(window.JIMMY_FLOW||{})[w];if(!d){q.bad=1;return}ART.flow=ART.flow||{};ART.flow[w]=d;for(const id in LF)if(LF[id].ok&&LF[id].p=='f'+w)applyLit(LF[id].k,'f'+w)};(window.JIMMY_FLOW||{})[w]?go():script('flow-'+w+'.js',()=>{q.own=1;go()},()=>{q.bad=1})}
+ if(!lapse)for(const w in FLOWLOAD){const q=FLOWLOAD[w];if(!q||!q.on||!q.own||T-q.used<120)continue;const d=flowSet(w);for(const k in d||{})for(const u of[d[k].src,...Object.values(d[k].lit||{}),...SHK.map(z=>d[k][z]&&d[k][z].src)]){delete IMG[u];if(u)filmDrop(u)}if(ART.flow)delete ART.flow[w];delete window.JIMMY_FLOW[w];delete FLOWLOAD[w]}}
+function flowPics(s){const L=s.lit||{},u=[s.src];if(LT){for(const w of[LT.a,LT.b])if(w&&w!='y')u.push(L[w]);if(LT.f>.01)u.push(L.fa,L.fb)}if(LL.ls.length&&L.m)u.push(L.m);return u.filter(Boolean)}
+const flowLit=s=>!LT||[LT.t<.96?LT.a:0,LT.t>.04?LT.b:0].every(w=>!w||w=='y'||(s.lit||{})[w]&&artImg(s.lit[w]));// is it here in the light of the moment? By dusk the day's picture won't do
+function flowReady(s){// unpacked and waiting, so that no picture is ever late; otherwise start on it
+ let ok=flowLit(s);for(const u of flowPics(s)){const im=artImg(u);if(!im){ok=false;continue}if(PRE||im.film)continue;if(im.dec==null||im.dec>0&&performance.now()-im.dec>9e3&&im.seen!==T0F){im.dec=-1;im.decode().then(()=>{im.dec=performance.now()},()=>{im.dec=1})}if(im.dec<0)ok=false;else im.seen=T0F}return ok}
+let T0F=0;
+const flowGet=(F,n)=>{const s=F[n];return s&&s.src&&(artImg(s.src)||isFilm(s.src)&&!FILM.bad)?s:null};// a film still being unpacked counts: put() waits for it
+function flowPath(F,L,a,k){// the clips that lead from one pose to the next: [name, first, last]
+ const q=[],inn=(n,from=0)=>F[n+'-in']&&q.push([n+'-in',from,F[n+'-in'].frames-1]),out=(n,to=0)=>F[n+'-in']&&q.push([n+'-in',F[n+'-in'].frames-1,to]),base=n=>n=='cast'||n=='reel'?'fish':n;
+ if(RODS.test(a)&&RODS.test(k))return q;const sa=SEAT_.test(a),sk=SEAT_.test(k);if(a=='lie'||k=='lie'){if(a==k)return q;const up=flowPath(F,L,a=='lie'?'sit':a,a=='lie'?k:'sit'),l=F['sit-lie']?[['sit-lie',...(k=='lie'?[0,F['sit-lie'].frames-1]:[F['sit-lie'].frames-1,0])]]:[];return k=='lie'?up.concat(l):l.concat(up)}
+ if(sa&&sk){if(a!='sit')out(a);if(k!='sit')inn(k);return q}if(sa){if(a!='sit')out(a);out('sit')}
+ const still=n=>n=='stand'||n=='walk'||n=='run'||/^(cast|throw|skim|startled)$/.test(n)||!F[n+'-in'],fa=!sa&&!still(base(a)),fk=!sk&&k!='lie'&&!still(base(k)),cut=fa&&fk?5:0;
+ if(fa)out(base(a),cut);if(k=='walk'){if(a!='run')q.push(['walk-go',0,F['walk-go']?F['walk-go'].frames-1:0])}else if(k=='run'){if(a!='walk')q.push(['run-in',0,F['run-in']?F['run-in'].frames-1:0])}
+ else if(sk){inn('sit');if(k!='sit')inn(k)}else if(fk)inn(base(k),cut);return q}
+const FID={yawn:20.4,pat:20.5,laugh:22.4,sneeze:24.6,doze:16.3};// pictures a second
+function flowStep(o,k,F,dur,ph,left){// which picture of the set F somebody shows now: {s,i,f}, f how far into the next one; null: use the plain pose
+ const L=o.fl||(o.fl={goal:k,q:[],t:0,lt:T,id:null});const dt=clamp(T-L.lt,0,.1);L.lt=T;L.left=left;
+ const face=o.f<0?-1:1,ups=n=>!SEAT_.test(n)&&n!='lie'&&n!='run';if(!L.face)L.face=face;let turn=L.face!=face&&!L.q.some(c=>c[3]);
+ if(turn&&!(F['stand-turn']&&ups(k)&&ups(L.goal)&&!o.wst&&!RODS.test(k)&&!(k=='walk'&&o.wg==null)&&(k=='walk'||L.left==null||L.left>.9)&&!(L.goal=='walk'&&k=='walk'&&!o.wg))){turn=false;L.face=face;L.flip=1}
+ if(L.goal!=k||turn){const p=o.wst||o.wend==T&&!turn?[]:turn?[...flowPath(F,L,L.goal=='walk'?'stand':L.goal,'stand').map(c=>[...c,1]),['stand-turn',0,F['stand-turn'].frames-1,1],['stand-turn',F['stand-turn'].frames-1,0],...flowPath(F,L,'stand',k)]:flowPath(F,L,L.goal,k);if(turn){L.face=face;L.t=0}if(L.goal!='walk'&&L.goal!='run'&&F[L.goal]&&F[L.goal].rate&&L.ph!=null&&L.now==L.goal){const n=F[L.goal].frames,left=n-L.ph%n;if(left/F[L.goal].rate<.45)p.unshift([L.goal,L.ph%n,n-1])}
+  const c=L.q.length&&/-in$/.test(L.q[0][0])?L.q[0]:null;if(c&&!turn&&!(o.wst||o.wend==T)){// caught half way: finish going back, or turn round and go back
+   const x=c[0].slice(0,-3),base=SEAT_.test(x)&&x!='sit'?'sit':'stand',on=c[1]<c[2],at=on?c[1]+L.t:c[1]-L.t;if(on&&x==k)L.q=[c];else if(on&&x=='sit'&&SEAT_.test(k))L.q=[c].concat(flowPath(F,L,'sit',k));else{L.q=[on?[c[0],at,0]:c].concat(flowPath(F,L,base,k));if(on)L.t=0}}
+  else{L.q=p;L.t=0}
+  L.goal=k;L.id=null;L.ph=null;let n=0;for(const[c,a,b]of L.q)n+=abs(b-a)/30;L.sp=clamp(n/max(.25,(dur||2)*.6),1,1.7);for(const c of L.q)if(F[c[0]])flowReady(F[c[0]])}
+ const put=(n,i)=>{const s=flowGet(F,n);if(!s)return null;const fr=s.mode=='pick'&&/-rest$/.test(n)?i-Math.floor(i):0,ok=L.now==n&&artImg(s.src)&&flowLit(s)||flowReady(s);// hold the last picture for a moment rather than show a stand-in
+  if(!ok){L.late=(L.late||0)+dt;const has=artImg(s.src)&&flowLit(s);if(L.last&&artImg(L.last.s.src)&&flowLit(L.last.s)&&L.late<(has?.3:1.5)){L.hold=1;return L.last}if(!has)return null}else L.late=0;L.hold=0;L.now=n;return L.last={s,i:clamp(Math.floor(i),0,s.frames-1),f:fr,n}};
+ if(o.wst){L.q=[];return put('walk-stop',o.wst.t*33.3)}if(k=='walk'&&o.wend==T&&!turn)return put('walk-stop',99);
+ o.fd=null;while(L.q.length){const c=L.q[0],[n,a,b]=c,s=flowGet(F,n);o.fd=c[3]?-face:null;L.cur=c;if(!s){L.q.shift();L.t=0;continue}if(n=='walk-go'){const i=(o.wt||0)*32.4;if(i<s.frames&&o.wt!=null)return put(n,i);L.q.shift();continue}
+  if(!L.hold)L.t+=dt*30*L.sp*(b<a?1.2:1)*(n=='stand-turn'?1.15:1)*(s.rate?s.rate/30:1);if(L.t<=abs(b-a)){const q=put(n,a<b?a+L.t:a-L.t);if(q)return q;L.t=1e3}L.t=0;L.q.shift();o.fd=null}
+ if(k=='walk')return put('walk',(3+max(0,(o.wt||0)-.34)*(o.wf||51.567))%36);
+ const s=flowGet(F,k);if(s){if(s.mode=='progress')return put(k,clamp(ph)*s.frames);L.ph=(L.ph||0)+dt*s.rate;return put(k,L.ph%s.frames)}
+ const r=flowGet(F,k+'-rest');if(!r)return null;const d=L.id||(L.id={t:0,m:'rest',c:0,w:rnd(2.5,6),b:rnd(1,3)});d.t+=dt;
+ const says=o.bub&&T<o.bub.until-.5&&F[k+'-talk'];if(d.m=='talk'){const s=F[k+'-talk'],i=d.t*s.rate;if(i>=s.frames){d.t=0;if(!says||o.bub.until-T<1.6){d.m='rest';d.w=rnd(3,8);return put(k+'-rest',0)}}return put(k+'-talk',i%s.frames)}
+ if(says&&d.m=='rest'&&(L.left==null||L.left>1.2)&&flowReady(says)){d.m='talk';d.t=0;d.b2=0;return put(k+'-talk',0)}
+ if(d.m=='rest'){const n=k=='lie'?0:10;if(k=='lie'){const u=(d.t*2.1)%16;return put('lie-rest',u<8?u:16-u)}
+  if(d.b2){d.b2+=dt;const u=d.b2;if(u<.16)return put(k+'-rest',u<.04||u>.12?10:11);d.b2=0;d.t=dt;d.c++}
+  const u=d.t*2.6;if(u>=n){d.t=0;const l=F[k+'-look'],h=F[k+'-shrug'];if(d.go||(d.w-=3.8)<0){const own=o===J&&!d.go&&!(o.bub&&T<o.bub.until)&&!J.hold&&Math.random()<.5?pickOne((k=='stand'?['yawn','pat','laugh','sneeze']:k=='sit'?['doze']:[]).filter(m=>F[k+'-'+m]&&m!=J.did&&(m!='doze'||J.did2!=='doze'||Math.random()<.3)&&(L.left==null||L.left>F[k+'-'+m].frames/(FID[m]||20)+.8))):null,m=d.go||own||(h&&Math.random()<.3?'shrug':'look');if(own){J.did2=J.did;J.did=own}const rd=F[k+'-'+m]&&flowReady(F[k+'-'+m]);d.go=own&&!rd?m:null;/* not unpacked yet: next time */d.w=rnd(3,9);if(rd){d.m=m;d.k=FID[m]?[[0,F[k+'-'+m].frames-1,FID[m]/30]]:m=='look'?[[0,15,1],...(Math.random()<.45||d.nod?[[15,21,.9]]:[]),[15,15,rnd(.6,1.3)],[15,0,.85]]:[[0,7,1],[7,7,rnd(.5,.9)],[7,0,1]];d.nod=0;d.t=0;return put(k+'-'+m,0)}}
+   if((d.b-=1)<0){d.b=Math.random()<.35?0:1;d.b2=.001;return put(k+'-rest',10)}return put(k+'-rest',0)}
+  return put(k+'-rest',u)}
+ const[a,b,v]=d.k[0];if(a==b){if(d.t>=v){d.t=0;d.k.shift()}return put(k+'-'+d.m,a)}const u=d.t*30*v;if(u>=abs(b-a)){d.t=0;d.k.shift();if(!d.k.length){d.m='rest';d.t=0;return put(k+'-rest',0)}return put(k+'-'+d.m,b)}return put(k+'-'+d.m,a<b?a+u:a-u)}
+function flowAhead(){// what comes next is known, so have it unpacked in time
+ const F=flowJim();if(!F||T<(FLOWLOAD.ah||0))return;FLOWLOAD.ah=T+.3;for(const c of[...(Q[0]?[Q[0]]:[]),...(Q[1]?[Q[1]]:[])]){const k=c.walk!=null||c.w!=null?(c.run?'run':'walk'):c.pose||c.p;if(!k)continue;for(const n of k=='walk'?['walk-go','walk','walk-stop']:SEAT_.test(k)||k=='lie'?['sit-in',k+'-in',k+'-rest',k]:[k+'-in',k+'-rest',k])if(F[n])flowReady(F[n])}}
+function flowTick(){// true when it has chosen Jimmy's picture
+ T0F=T;flowFetch();flowAhead();const F=flowOn()&&flowJim();if(!F){J.fl=J.fv=J.fd=null;return false}const k=J.pose,was=J.fl&&J.fl.now;let r;
+ if(J.build!=null){J.fl=null;const n=typeof J.build=='number'?'stand-girth':J.build=='slim'?k+'-slim':'',s=n&&(n!='stand-girth'||k=='stand')&&flowGet(F,n);if(!s)return false;if(s.rate)J.bph=((J.bph||0)+DT*s.rate)%s.frames;r={s,i:s.rate?J.bph:J.build/5*(s.frames-1),f:0,n};r.i=Math.floor(r.i)}
+ else r=flowStep(J,k,F,cur&&cur.d,J.p,cur&&cur.d?cur.d-cur.t:null);if(!r)return false;const im=artImg(r.s.src);if(!im)return false;J.av={s:r.s,im,i:r.i,f:r.f,flow:1,base:1,at:r.n};
+ J.melt=!flowJoin(J,{n:r.n,i:r.i,s:r.s});if(J.fl&&J.fl.flip){J.fl.flip=0;J.melt=true}return true}
+const flowJoin=(o,r)=>{// does this picture follow on from the one before? if not, the two melt into each other
+ const l=o.fv;o.fv={n:r.n,i:Math.floor(r.i),s:r.s};if(!l||l.n==r.n)return true;const p=s=>s.replace(/-(in|rest|look|shrug|stop|go|turn|talk|yawn|pat|laugh|sneeze|doze|lie)$/,''),a=l.n,b=r.n,n=l.s.frames-1;if(a=='walk-stop'||b=='walk-stop'||b=='walk-go'||a=='walk-go')return !/-(look|shrug)$/.test(a)||l.i<4;
+ if(a=='sit-lie'||b=='sit-lie')return b=='sit-lie'?/^sit/.test(a):b=='sit-rest'||b=='sit-in';if(/-(rest)$/.test(a)&&/-(talk)$/.test(b))return l.i<2||l.i>8;if(/-(look|shrug)$/.test(a)&&l.i>3||/-(talk|turn|yawn|pat|laugh|sneeze|doze)$/.test(a)&&l.i>2&&l.i<n-2)return false;if(l.s.rate&&l.i>1&&l.i<n-1)return false;if(/-in$/.test(a))return p(a)==p(b)&&l.i>n-3||l.i<3||/^sit/.test(b);return p(a)==p(b)||/-in$/.test(b)&&!/^(cast|throw|skim|startled|run|lie|reel)/.test(a)};
+function flowWalk(o,dx,dt,to,end,sp=42){// sets off, keeps an even stride, and slows into the stop so that the feet land where he stands
+ const r=abs(dx),q=o.fl&&o.fl.goal=='walk'&&!o.wst&&o.fl.q.findIndex(c=>c[0]=='walk-go');if(q>0){o.f=dx>0?1:-1;o.wg=null;return}// still getting up or putting things down
+ if(!o.wst&&o.wg!==to){o.wg=to;o.wt=0;const t=(r-7.1-8.8)/sp,n=t*51.567-15;o.wf=t>.4?(max(0,Math.round(n/36))*36+15)/t:51.567;if(o.wf<42)o.wf=(Math.ceil(n/36)*36+15)/t}
+ o.f=dx>0?1:-1;o.wt+=dt;if(!o.wst&&r<=8.8)o.wst={t:0,a:o.x,b:to};
+ if(o.wst){const w=o.wst,u=clamp((w.t+=dt)/.42);o.x=w.a+(w.b-w.a)*(1-(1-u)**2);if(u>=1){o.x=w.b;o.wst=null;o.wg=null;o.wend=T;end()}return}
+ o.x+=o.f*min(r,sp*dt*clamp(o.wt/.34))}
+function guestFlow(g){if(!flowOn()||g.swim)return null;const F=flowSet(g.look);if(!F){g.fl=null;return null}const k=g.pose||'stand',d=g.fl&&g.fl.id;
+ if(d&&d.m=='rest'){if(g.bub&&T<g.bub.until){if(g.said!==g.bub&&!F[k+'-talk']){g.said=g.bub;d.go=F[k+'-shrug']&&Math.random()<.35?'shrug':'look'}}else if(J.bub&&T<J.bub.until&&g.heard!==J.bub){g.heard=J.bub;d.go='look';d.nod=1}}
+ const r=flowStep(g,k,F,g.d||2,clamp(g.t/(g.d||2)));if(!r)return null;const im=artImg(r.s.src);if(!im)return null;const l=g.fv,q={s:r.s,im,i:r.i,f:r.f,n:r.n};if(!flowJoin(g,q)&&l&&!PRE)g.mlt={s:l.s,i:l.i,a:1};else if(g.mlt&&(g.mlt.a-=DT/.12)<=0)g.mlt=null;return q}
+function flowShade(F,r){// the shadow pictures that go with a picture: a movement in passing borrows those of the poses at either end
+ if(r.s.shy)return[[r.s,r.i,1]];const m=/^(.+)-(in|look|shrug|turn|talk|yawn|pat|laugh|sneeze|doze|lie)$/.exec(r.n||'');if(!m)return[];const rest=n=>F[n+'-rest']||F[n]||F['stand-rest'],b=rest(m[1]);if(m[2]=='lie'){const u=clamp(r.i/(r.s.frames-1));return[[b,0,1-u],...(F['lie-rest']?[[F['lie-rest'],0,u]]:[])].filter(q=>q[0]&&q[2]>.02)}if(m[2]!='in')return b?[[b,0,1]]:[];const a=rest(m[1]=='sit'?'stand':SEAT_.test(m[1])?'sit':'stand'),u=ease(clamp(r.i/(r.s.frames-1)));return[[a,0,1-u],[b,0,u]].filter(q=>q[0]&&q[2]>.02)}
+/* ---------- live light ----------
+   Lightning, fireworks and the flicker of the fire fall on each person from where they really are. Every person has a second picture
+   that says which way each bit of them faces; the graphics card turns that into light. Without it, nothing changes. */
+const LL={ls:[],gl:null,bad:false,tx:[]};
+const flashE=t=>t<0||t>.75?0:t<.05?t/.05:t<.12?1-.75*(t-.05)/.07:t<.17?.25+.6*(t-.12)/.05:.85*Math.exp(-(t-.17)*7);
+function liveLights(){const ls=LL.ls=[],n=nightF(hour);if(!LITART||!S3()||!FX||CFG.quality=='light')return;
+ const e=P.flash?flashE(T-P.flash.t):0;LL.e=e;if(e>.01)ls.push({x:P.flash.x*D,y:HZ*.42*D,z:.07,c:[1.75*e,1.95*e,2.45*e],amb:.12});
+ for(const b of P.bursts||[]){const t=T-b.t,q=min(1,t/.05)*Math.exp(-t*1.5)*(.92+.08*sin(T*61));if(q>.02&&ls.length<3)ls.push({x:b.x*D,y:b.y*D,z:.10,c:b.rgb.map(v=>(.12+v)*q*2.7),amb:.10,b:q,rgb:b.rgb,k:'w'})}
+ P.bursts=(P.bursts||[]).filter(b=>T-b.t<3);
+ if(P.fire>.05&&n>.1){const f=P.fire*n*(.62+.22*sin(T*9.1)+.12*sin(T*15.7)+.10*sin(T*23.3+1)),w=toScr(FIRE+3*sin(T*7.3),gy0(FIRE)-24-5*sin(T*11.7));ls.push({x:w.x*D,y:w.y*D,z:.04,c:[.80*f,.38*f,.12*f],amb:0,near:150*S*D})}}
+function llStart(){if(LL.gl||LL.bad)return LL.gl;const cv=LL.cv=document.createElement('canvas'),g=cv.getContext('webgl',{premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:true});if(!g){LL.bad=true;return null}
+ const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw g.getShaderInfoLog(o);return o},p=g.createProgram();
+ try{g.attachShader(p,sh(g.VERTEX_SHADER,'attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}'));g.attachShader(p,sh(g.FRAGMENT_SHADER,`precision highp float;varying vec2 v;uniform sampler2D D,M;uniform vec4 box;uniform float flip,H;uniform vec4 l[4];uniform vec4 c[4];
+ void main(){vec2 u=vec2(v.x,1.-v.y);vec4 d=texture2D(D,u),m=texture2D(M,u);if(d.a<.01){gl_FragColor=vec4(0.);return;}vec3 n=normalize(m.rgb*2.-1.+vec3(0.,0.,.001));n.x*=flip;
+ vec2 p=box.xy+vec2(flip>0.?u.x:1.-u.x,u.y)*box.zw;vec3 s=vec3(0.),r=vec3(0.);float edge=pow(1.-clamp(n.z,0.,1.),2.2);
+ for(int i=0;i<4;i++){vec3 q=vec3(l[i].x-p.x,p.y-l[i].y,l[i].z*H),L=normalize(q);float k=max(0.,(dot(n,L)+.18)/1.18);k=k*k*(1.+.35*k);float f=l[i].w>0.?1./(1.+pow(length(q)/l[i].w,2.)*3.):1.;s+=c[i].rgb*f*(k+c[i].a*(.55+.45*n.y));r+=c[i].rgb*f*edge*max(0.,dot(n.xy,L.xy))*.55;}
+ float g=dot(d.rgb,vec3(.3,.5,.2));vec3 al=mix(d.rgb,vec3(g*1.25),.38);vec3 o=(al*s+(al*.7+.16)*r)*d.a;o=min(o,vec3(1.));gl_FragColor=vec4(o,max(o.r,max(o.g,o.b)));}`));g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw g.getProgramInfoLog(p)}catch(e){console.warn('live light',e);LL.bad=true;return null}
+ g.useProgram(p);const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);const a=g.getAttribLocation(p,'a');g.enableVertexAttribArray(a);g.vertexAttribPointer(a,2,g.FLOAT,false,0,0);
+ LL.u=Object.fromEntries(['D','M','box','flip','H','l','c'].map(k=>[k,g.getUniformLocation(p,k)]));g.uniform1i(LL.u.D,0);g.uniform1i(LL.u.M,1);
+ LL.tx=[];LL.t=[0,1].map(()=>document.createElement('canvas'));LL.q=LL.t.map(c=>c.getContext('2d'));cv.addEventListener('webglcontextlost',e=>{e.preventDefault();LL.gl=null;LL.bad=true});return LL.gl=g}
+function llPics(g,s,i,day,nm,cols,fw,fh,w,h){// the picture and its facing map as textures; the last few are kept, so a still scene costs next to nothing
+ const id=i+'|'+w+'|'+h;let e=LL.tx.find(q=>q.s===s&&q.id==id);if(!e){e=LL.tx.length<10?{t:[0,1].map(()=>{const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);return t})}:LL.tx.reduce((a,b)=>a.u<b.u?a:b);if(!LL.tx.includes(e))LL.tx.push(e);e.s=s;e.id=id;
+  const z=s.nz||1,nw=fw*z,nh=fh*z,nc=z==1?cols:max(1,Math.floor(nm.naturalWidth/nw));for(const[j,im,x,y,a,b]of[[0,day,(i%cols)*fw,Math.floor(i/cols)*fh,fw,fh],[1,nm,(i%nc)*nw,Math.floor(i/nc)*nh,nw,nh]]){const t=LL.t[j],q=LL.q[j];t.width=w;t.height=h;q.imageSmoothingQuality='high';q.drawImage(im,x,y,a,b,0,0,w,h);g.activeTexture(g.TEXTURE0+j);g.bindTexture(g.TEXTURE_2D,e.t[j]);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,t)}}
+ e.u=T;for(const j of[0,1]){g.activeTexture(g.TEXTURE0+j);g.bindTexture(g.TEXTURE_2D,e.t[j])}}
+function live(c,s,i,cols,fw,fh,a,k,day){const ls=LL.ls;if(!ls.length)return;const nm=s.lit&&s.lit.m&&artImg(s.lit.m),g=nm&&llStart();
+ if(!g){let q=0;for(const l of ls)if(!l.near)q=max(q,l.b?l.b*.3:LL.e*.5);if(q>.01){c.save();c.globalCompositeOperation='lighter';c.globalAlpha*=q;c.drawImage(day,(i%cols)*fw,Math.floor(i/cols)*fh,fw,fh,-a[0]*k,-a[1]*k,fw*k,fh*k);c.restore()}return}
+ const m=c.getTransform(),z=min(1,(LL.max||900)/(fh*Math.hypot(m.a,m.b)*k))*Math.hypot(m.a,m.b)*k,w=min(1400,Math.ceil(fw*z)),h=min(1400,Math.ceil(fh*z)),x0=-a[0]*k,y0=-a[1]*k,cv=LL.cv;if(w<4||h<4)return;
+ if(cv.width<w||cv.height<h){cv.width=max(cv.width,w);cv.height=max(cv.height,h)}g.viewport(0,cv.height-h,w,h);llPics(g,s,i,day,nm,cols,fw,fh,w,h);
+ const A=m.transformPoint(new DOMPoint(x0,y0)),B=m.transformPoint(new DOMPoint(x0+fw*k,y0+fh*k)),L=new Float32Array(16),C=new Float32Array(16);ls.slice(0,4).forEach((l,j)=>{L.set([l.x,l.y,l.z,l.near||0],j*4);C.set([...l.c,l.amb],j*4)});
+ g.uniform4f(LL.u.box,min(A.x,B.x),min(A.y,B.y),abs(B.x-A.x),abs(B.y-A.y));g.uniform1f(LL.u.flip,m.a<0?-1:1);g.uniform1f(LL.u.H,H*D);g.uniform4fv(LL.u.l,L);g.uniform4fv(LL.u.c,C);
+ g.disable(g.BLEND);g.scissor(0,cv.height-h,w,h);g.enable(g.SCISSOR_TEST);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);g.drawArrays(g.TRIANGLES,0,3);
+ c.save();c.globalCompositeOperation='lighter';c.drawImage(cv,0,0,w,h,x0,y0,fw*k,fh*k);c.restore()}
+function liveScene(c){// the island, the sea and the sky under the same light, before anybody is drawn
+ const ls=LL.ls;if(!ls.length)return;c.save();
+ for(const l of ls){if(l.near)continue;const q=l.b||LL.e,right=l.x>OX*D;everyone((s,x,f,t,p,al=1)=>litShade(c,s,x,f,t,p,(l.x/D-OX)/S>x?(f>0?'n':'m'):(f>0?'m':'n'),min(1,q*.75)*al))}
+ c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='color-dodge';
+ for(const l of ls){if(l.near)continue;const R=Math.hypot(cv.width,cv.height),g=c.createRadialGradient(l.x,l.y,0,l.x,l.y,R*(l.b?.75:1)),col=(k,r)=>`rgb(${l.c.map(v=>Math.round(255*min(.86,v*k*r))).join()})`,k=l.b?.20:.23;g.addColorStop(0,col(k,1.25));g.addColorStop(.35,col(k,1));g.addColorStop(1,col(k,l.b?.35:.72));c.fillStyle=g;c.fillRect(0,0,cv.width,cv.height)}
+ c.restore()}
+function bolt(X){// a forked bolt with a glow, never the same twice
+ const e=LL.e;if(!(e>.02))return;let s=Math.floor(P.flash.t*977)%2147483646+1;const r=()=>(s=s*16807%2147483647)/2147483647,paths=[];
+ const run=(x,y,y1,dx,w,d)=>{const p=[[x,y]];while(y<y1){const st=HZ*(.018+.03*r());y+=st;x+=(r()-.5)*st*1.9+dx*st;p.push([x,y]);if(d<2&&r()<.13&&y<y1*.8)run(x,y,y+(y1-y)*(.25+.4*r()),(r()<.5?-1:1)*(.5+.7*r()),w*.45,d+1)}paths.push([p,w])};run(P.flash.x,-4,HZ,(r()-.5)*.3,1,0);
+ X.save();X.lineJoin=X.lineCap='round';X.globalCompositeOperation='lighter';const z=max(1,S/2);for(const[w,col,a]of[[16,'90,120,255',.10],[7,'140,165,255',.22],[2.6,'225,232,255',1]])for(const[p,q]of paths){X.strokeStyle=`rgba(${col},${a*e*(q<1?.75:1)})`;X.lineWidth=w*z*(q<1?q+.1:1);X.beginPath();p.forEach((v,i)=>i?X.lineTo(...v):X.moveTo(...v));X.stroke()}
+ const g=X.createRadialGradient(P.flash.x,HZ*.1,0,P.flash.x,HZ*.1,W*.45);g.addColorStop(0,`rgba(150,170,255,${.34*e})`);g.addColorStop(1,'rgba(120,140,255,0)');X.fillStyle=g;X.fillRect(0,0,W,HZ);X.restore()}
+function sparks(X){// fireworks with glowing tails and a soft bloom in the sky
+ X.save();X.globalCompositeOperation='lighter';X.lineCap='round';const z=max(1,S/2);for(const b of P.bursts||[]){const q=Math.exp(-(T-b.t)*2.2),R=H*.42,g=X.createRadialGradient(b.x,b.y,0,b.x,b.y,R),c=b.rgb.map(v=>v*255|0).join();g.addColorStop(0,`rgba(${c},${.42*q})`);g.addColorStop(.3,`rgba(${c},${.16*q})`);g.addColorStop(1,`rgba(${c},0)`);X.fillStyle=g;X.fillRect(b.x-R,b.y-R,R*2,R*2)}
+ for(const p of P.sp){const a=clamp(p.l*1.1-.35)*(.8+.2*sin(T*40+p.vx));for(const[w,al,c]of[[4.5,.22,p.c],[1.7,1,p.c],[.8,.9*clamp(p.l-.5),'#fff']]){X.globalAlpha=a*al;X.strokeStyle=c;X.lineWidth=w*z;X.beginPath();X.moveTo(p.x,p.y);X.lineTo(p.x-p.vx*.13,p.y-p.vy*.13);X.stroke()}}
+ X.globalAlpha=1;for(const r of P.rk){const g=X.createLinearGradient(r.x,r.y,r.x,r.y+46*z);g.addColorStop(0,'rgba(255,240,190,1)');g.addColorStop(1,'rgba(255,160,60,0)');X.strokeStyle=g;X.lineWidth=2.4*z;X.beginPath();X.moveTo(r.x,r.y);X.lineTo(r.x,r.y+46*z);X.stroke()}X.restore()}
 function actTick(){// chooses Jimmy's picture for this moment, once a frame
- J.av=null;if(!ART||!S3()||PIX)return;const g=actSet(),k=J.pose,was=J.ak;J.ak=k;if(!g)return;const set=ART[g];
- if(J.build!=null){const n=typeof J.build=='number',x=spr(k+(n?'-girth':'-'+J.build),g);if(x)J.av=n?{s:x.s,im:x.im,i:J.build,base:1}:{s:x.s,im:x.im};J.sq=null;return}// slim, round or on the way
+ J.av=null;J.melt=false;if(!ART||!S3()||PIX)return;if(flowTick()){J.ak=J.pose;J.sq=null;J.over=null;return}const g=actSet(),k=J.pose,was=J.ak;J.ak=k;if(!g)return;const set=ART[g];
+ if(J.build!=null){const n=typeof J.build=='number',x=spr(k+(n?'-girth':'-'+J.build),g);if(x)J.av=n?{s:x.s,im:x.im,i:Math.round(J.build),base:1}:{s:x.s,im:x.im};J.sq=null;return}// slim, round or on the way
  if(was&&was!==k){J.bz=null;J.sq=null;const seated=q=>/^(drink|write|uke)$/.test(q),a=set[was+'-in'],b=set[k+'-in'],q=[];
   if(!(seated(k)&&was=='sit')&&!(was=='lie')&&a&&!(was=='sit'&&seated(k)))for(const i of/walk|run/.test(k)?[0]:seated(was)&&k!='sit'?[1]:[1,0])q.push([was+'-in',i]);
   if(b&&!(k=='sit'&&(seated(was)||was=='lie')))for(const i of[0,1,2])q.push([k+'-in',i]);
@@ -509,37 +650,40 @@ const MOVES=/walk|run|jacks|dance|startled|squat|juggle|sweep/;
 function drawJimmyFade(c){// one still pose melts into the next; anything on the move changes cleanly, so no ghost is left behind
  if(!FX||!ART){drawJimmy(c);return}
  const m=c.getTransform(),cx=m.a*J.x+m.e,cy=m.d*gy(J.x)+m.f,hw=m.a*140,hh=m.d*220,bx=max(0,Math.floor(cx-hw)),by=max(0,Math.floor(cy-hh)),bw=min(jc.width-bx,Math.ceil(hw*2)),bh=min(jc.height-by,Math.ceil(hh*1.15));if(bw<=0||bh<=0){drawJimmy(c);return}
- const key=J.pose+(MON==11?'x':'');const calm=!J.sq&&!MOVES.test(key)&&!MOVES.test(J.fk||'')&&abs(J.x-(J.fx??J.x))<.05;J.fx=J.x;if(!calm)J.fa=0;if(J.fk&&J.fk!==key&&!PRE&&calm){if(J.fbox){const[x,y,w,h]=J.fbox;JP.setTransform(1,0,0,1,0,0);JP.clearRect(0,0,jp.width,jp.height);JP.drawImage(jc,x,y,w,h,x,y,w,h);J.fa=1;J.fb=J.fbox}}J.fk=key;
+ const key=J.pose+(MON==11?'x':'');const calm=!J.sq&&!MOVES.test(key)&&!MOVES.test(J.fk||'')&&abs(J.x-(J.fx??J.x))<.05;J.fx=J.x;const fl_=J.av&&J.av.flow;if(!calm&&!fl_)J.fa=0;if(fl_?J.melt:J.fk&&J.fk!==key&&!PRE&&calm){if(J.fbox){const[x,y,w,h]=J.fbox;JP.setTransform(1,0,0,1,0,0);JP.clearRect(0,0,jp.width,jp.height);JP.drawImage(jc,x,y,w,h,x,y,w,h);J.fa=1;J.fb=J.fbox}}J.fk=key;
  JQ.setTransform(1,0,0,1,0,0);if(J.fbox)JQ.clearRect(...J.fbox);JQ.clearRect(bx,by,bw,bh);JQ.setTransform(m);drawJimmy(JQ);J.fbox=[bx,by,bw,bh];
  c.save();c.setTransform(1,0,0,1,0,0);
  if(J.fa>0){J.fa-=DT/.12;if(J.fa>0&&J.fb){const[x,y,w,h]=J.fb;c.globalAlpha=ease(J.fa);c.drawImage(jp,x,y,w,h,x,y,w,h);c.globalAlpha=1}}
  c.drawImage(jc,bx,by,bw,bh,bx,by,bw,bh);c.restore()}
-function drawJimmy(c){
+function drawJimmy(c){const f=J.f;if(J.fd&&J.av&&J.av.flow&&!LOOK)J.f=J.fd;drawJim(c);J.f=f}
+function drawJim(c){
  const o=pose(J.pose,J.p,J.t);J.o=o;
- const still=!/walk|run|jacks|dance|startled|squat/.test(J.pose);if(still){o.lean+=sin(T*1.9)*.012;if(J.pose=='stand'){o.dx+=sin(T*.6)*1.2;o.head+=sin(T*.45)*.06}}
+ const still=!/walk|run|jacks|dance|startled|squat/.test(J.pose);if(J.av&&J.av.flow){if(!/dance|dizzy|shake/.test(J.pose))o.dx=0;else if(J.pose!='shake'){const L=J.fl;o.dx=/-in$/.test(J.av.at)?0:L&&L.ph!=null&&J.av.s.rate?pose(J.pose,0,L.ph/J.av.s.rate).dx:0}}else if(still){o.lean+=sin(T*1.9)*.012;if(J.pose=='stand'){o.dx+=sin(T*.6)*1.2;o.head+=sin(T*.45)*.06}}
  const gx=J.x+o.dx,g0=gy(gx),lie=J.pose=='lie';
  c.fillStyle=`rgba(70,45,15,${S3()&&!LOOK?0:.26*clamp(1+o.dy/40)})`;c.beginPath();const lf=lie&&!LOOK&&jimmySprite()&&abs(gx-J.f*113)>R-30?-J.f:J.f;c.ellipse(gx-(lie?lf*(LOOK||!jimmySprite()?36:56):0)+SHX*.25,lie&&!LOOK&&jimmySprite()?gy(gx-lf*56)+2:g0+1.5,lie?52:19,3.6,0,0,TAU);c.fill();
  const world=(x,y)=>{const q=c.getTransform().transformPoint(new DOMPoint(x,y));return INV.transformPoint(q)};
  const js=jimmySprite();
- if(js){c.save();c.translate(gx,g0+(js.s.bob?o.dy:0));
+ if(js){const sIn=js.flow&&js.at=='sit-in',sw=sIn?ease(clamp((js.i-8)/14)):1,seatS=sIn?(flowJim()['sit-rest']||js.s):js.s;c.save();c.translate(gx,g0+(js.s.bob||js.flow&&J.pose=='hiccup'?o.dy:0));
   let fj=J.f;
-  if(js.s.seat&&J.pose!='lie'){// seated sprites: bottom on the sand at the anchor, heels on the sand at the seat point
-   const k=(js.s.scale||1),dx=(js.s.seat[0]-js.s.anchor[0])*k,dy=(js.s.seat[1]-js.s.anchor[1])*k,hx=gx+J.f*dx;
-   const gdy=gy(abs(hx)<R?hx:gx)-g0;c.translate(0,2);c.rotate(Math.atan2(gdy,J.f*dx)-Math.atan2(dy,J.f*dx))}
-  else if(J.pose=='lie'||js.s.tilt){// lying sprites follow the slope of the sand, rest on the dune, and keep their head on the island
+  if(seatS.seat&&(J.pose!='lie'||sIn||js.at=='sit-lie')){// seated sprites: bottom on the sand at the anchor, heels on the sand at the seat point
+   const k=(seatS.scale||1),dx=(seatS.seat[0]-seatS.anchor[0])*k,dy=(seatS.seat[1]-seatS.anchor[1])*k,hx=gx+J.f*dx;
+   const gdy=gy(abs(hx)<R?hx:gx)-g0;c.translate(0,2*sw);c.rotate((Math.atan2(gdy,J.f*dx)-Math.atan2(dy,J.f*dx))*sw)}
+  else if(js.at=='lie-rest'||J.pose=='lie'&&!js.flow||js.s.tilt){// lying sprites follow the slope of the sand, rest on the dune, and keep their head on the island
    const L=(js.s.anchor?js.s.anchor[0]:js.s.w/2)*(js.s.scale||1);if(abs(gx-fj*L)>R-30)fj=-fj;
    const hx=gx-fj*L,dy=gy(hx)-g0;let bump=0;
    for(let i=1;i<8;i++){const t=i/8,x=lerp(gx,hx,t),lineY=g0+dy*t;bump=max(bump,lineY-gy(x))}
    c.translate(0,4.5-bump*.5);c.rotate(-fj*Math.atan2(dy,L));
    if(lie&&S3()&&!LOOK){const k=js.s.scale||1,an=js.s.anchor||[js.s.w/2,js.s.h],rx=js.s.w*k*.47;c.save();c.translate(fj*(js.s.w/2-an[0])*k,(js.s.h-an[1])*k-11);c.scale(rx,5);const g=c.createRadialGradient(0,0,.2,0,0,1);g.addColorStop(0,'rgba(58,34,14,.5)');g.addColorStop(.7,'rgba(58,34,14,.3)');g.addColorStop(1,'rgba(58,34,14,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,1,0,TAU);c.fill();c.restore()}}// soft contact shadow under him
-  c.scale(fj,1);if(J.fat)c.scale(1+J.fat*.3,1);if(J.build!=null&&!J.av&&J.build!='jab')c.scale(J.build=='slim'?.82:J.build=='round'?1.28:1.22-J.build*.08,1);if((js.base||(js.s.frames|0)<=1)&&J.pose!='lie')c.scale(1,1+sin(T*1.9)*.012);// breathing on held poses
+  if(js.flow&&js.at=='sit-lie'){const u=clamp(js.i/(js.s.frames-1)),q=ease(u);c.translate(-fj*(seatS.seat?(seatS.seat[0]-seatS.anchor[0])*(seatS.scale||1):0)*q,0)}
+  c.scale(fj,1);if(J.fat)c.scale(1+J.fat*.3,1);if(J.build!=null&&!J.av&&J.build!='jab')c.scale(J.build=='slim'?.82:J.build=='round'?1.28:1.22-J.build*.08,1);if(!js.flow&&(js.base||(js.s.frames|0)<=1)&&J.pose!='lie')c.scale(1,1+sin(T*1.9)*.012);// breathing on held poses
+  if(seatS.seat&&(J.pose!='lie'||sIn||js.at=='sit-lie')&&(sIn?js.i>24:js.at!='sit-lie'||js.i<3)){c.fillStyle='#1c1510';c.beginPath();c.moveTo(-2,-3);c.lineTo(8,-3);c.quadraticCurveTo(8.6,.2,6,.5);c.lineTo(-2,.5);c.fill()}// the shade under the hem of his shorts
   J.sf=fj;if(js.s.blink){J.bl=(J.bl==null?3:J.bl)-DT;if(J.bl<-.14)J.bl=2.2+Math.random()*4.5-(Math.random()<.2?2.1:0)}// blink now and then, sometimes twice
-  const r=drawSpr(c,js.s,js.im,js.base?js.i:J.t,J.p,js.s.blink&&J.bl<0);if(J.pose=='lie'&&J.over&&!js.s.tilt&&J.over.f>.02){const a=c.globalAlpha;c.globalAlpha=a*J.over.f;drawSpr(c,J.over.s,J.over.im,J.over.i,0);c.globalAlpha=a}const h=sprPt(js.s,'hand',r),tp=sprPt(js.s,'tip',r);
+  const r=drawSpr(c,js.s,js.im,js.base?js.i:J.t,js.flow?(js.i+.5)/js.s.frames:J.p,js.s.blink&&J.bl<0,js.f);if(J.pose=='lie'&&J.over&&!js.s.tilt&&J.over.f>.02){const a=c.globalAlpha;c.globalAlpha=a*J.over.f;drawSpr(c,J.over.s,J.over.im,J.over.i,0);c.globalAlpha=a}const h=sprPt(js.s,'hand',r),tp=sprPt(js.s,'tip',r);
   if(!js.s.blink){const eb=js.s.eyes&&js.s.eyes[r.i%js.s.eyes.length];J.bl=(J.bl==null?3:J.bl)-DT;if(J.bl<-.14)J.bl=2.2+Math.random()*4.5-(Math.random()<.2?2.1:0);// blink now and then, sometimes twice
    if(eb&&eb[0]&&J.bl<0&&!LOOK){const[x0,y0,x1,y1]=eb[0],k=r.k,X0=(x0-r.a[0])*k,Y0=(y0-r.a[1])*k,w=(x1-x0+1)*k,hh=(y1-y0+1)*k;c.fillStyle='#ec886e';c.fillRect(X0,Y0,w,hh);c.fillStyle='#c85442';c.fillRect(X0,Y0,w,hh*.35);c.fillStyle='#16100e';c.fillRect(X0,Y0+hh*.55,w,max(.7,k*1.2))}}
   if(h){J.hand=world(h[0],h[1]);
-   if(tp)J.tip=world(tp[0],tp[1]);else if(o.rod!=null){const x=h[0],y=h[1],tx=x+sin(o.rod)*82,ty=y-cos(o.rod)*82;c.strokeStyle='#4e3418';c.lineWidth=2.4;c.lineCap='round';c.beginPath();c.moveTo(x-sin(o.rod)*8,y+cos(o.rod)*8);c.lineTo(tx,ty);c.stroke();J.tip=world(tx,ty)}
-   if(J.hold)drawItem(c,J.hold,h[0],h[1])}
+   if(tp)J.tip=world(tp[0],tp[1]);else if(js.flow&&o.rod!=null)J.tip=J.hand;else if(o.rod!=null){const x=h[0],y=h[1],tx=x+sin(o.rod)*82,ty=y-cos(o.rod)*82;c.strokeStyle='#4e3418';c.lineWidth=2.4;c.lineCap='round';c.beginPath();c.moveTo(x-sin(o.rod)*8,y+cos(o.rod)*8);c.lineTo(tx,ty);c.stroke();J.tip=world(tx,ty)}
+   if(!J.hold)J.hv=null;else if(!js.flow||J.build!=null||J.hv===J.hold||js.at.replace(/-[a-z]+$/,'')==J.pose&&(!/-in$/.test(js.at)||js.i>4)||J.pose=='stand'||J.pose=='walk'){J.hv=J.hold;drawItem(c,J.hold,h[0],h[1])}}
   else{J.hand=world(14,-60);J.tip=world(60,-140)}
   {const hd=sprPt(js.s,'head',r),hk=MON==11&&!js.base&&js.s!==ART.posesX[J.pose]?'hat_xmas':null;if(hd)J.headW=world(hd[0],hd[1]);if(hd&&hk&&spr(hk,'items'))drawItem(c,hk,hd[0],hd[1])}
   c.restore();return}
@@ -935,20 +1079,20 @@ const LOOKS={dave:{shirt:['#f2c53d','#b4861a'],shorts:['#2f6fb5','#1c4680'],hair
  gary:{shirt:['#f4f6f8','#bfc5cc'],shorts:['#3b4658','#222a36'],hair:['#6d6d6d','#9a9a9a','#444']}};
 function guestSprite(g){const L=ART&&ART.guests&&ART.guests[g.look];if(!L)return null;let k=g.swim?'stand':g.pose||'stand';if(!L[k])k='stand';const s=L[k];if(!s)return null;const im=artImg(s.src);return im?{s,im}:null}
 function drawGuest(c,g){
- const q=guestSprite(g);if(q){const f=g.f||1,s=q.s;c.save();
+ const q=guestSprite(g);if(q){const fr=g.fr=guestFlow(g),f=fr&&g.fd||g.f||1,s=q.s;g.sf=f;c.save();
   if(g.swim){const y=g.y+(g.y>0?shoreY(g.x):0)+sin(T*2+g.x*.1),h=s.head&&(Array.isArray(s.head[0])?s.head[0]:s.head),hy=h?(h[1]-s.anchor[1])*s.scale:-90,up=-hy-17;c.translate(g.x,y);c.fillStyle='rgba(255,255,255,.7)';el(c,0,0,21,3.4);c.fill();
    c.beginPath();c.rect(-70,-90,140,91);c.clip();c.translate(0,up);c.scale(f,1);c.rotate(sin(T*2.4)*.05);drawSpr(c,s,q.im,g.t,0);c.restore();c.fillStyle='rgba(255,255,255,.55)';el(c,0,1,15,2);c.fill();g.headW={x:g.x,y:y-20};return}
-  c.translate(g.x,gy(g.x));c.scale(f,1);if((s.frames|0)<=1)c.scale(1,1+sin(T*1.9+g.x)*.01);g.bl=(g.bl==null?1+Math.random()*3:g.bl)-DT;if(g.bl<-.14)g.bl=2.2+Math.random()*4;
+  c.translate(g.x,gy(g.x));c.scale(f,1);if((s.frames|0)<=1&&!g.fr)c.scale(1,1+sin(T*1.9+g.x)*.01);g.bl=(g.bl==null?1+Math.random()*3:g.bl)-DT;if(g.bl<-.14)g.bl=2.2+Math.random()*4;
   const ax=ART.guests[g.look][(g.pose||'stand')+'-act'],am=ax&&artImg(ax.src);let ai=-1;const gp=g.pose||'stand',was=g.ak;g.ak=gp;if(was&&was!=gp){const L=ART.guests[g.look],a=L[was+'-in'],b=L[gp+'-in'],o=[];if(a&&was!='stand'&&!(was=='sit'&&!/stand|walk/.test(gp)))for(const i of gp=='walk'?[0]:[1,0])o.push([a,i]);if(b)for(const i of[0,1,2])o.push([b,i]);g.sq=o.length&&!PRE?{q:o,t:0}:null}
   let sq=null;if(g.sq){sq=g.sq.q[Math.floor((g.sq.t+=DT)/.055)];if(!sq||!artImg(sq[0].src))g.sq=sq=null}
   if(am){if(g.bub&&T<g.bub.until){if(g.said!==g.bub){g.said=g.bub;nudge(g,'talk')}}else if(J.bub&&T<J.bub.until&&g.heard!==J.bub){g.heard=J.bub;g.bz&&(g.bz.go=null);setTimeout(()=>nudge(g,pickOne(['nod','shrug','glance','glance'])),600+Math.random()*700)}ai=business(g,g.pose||'stand',['shift','glance','nod'])}
-  if(sq)ai=sq[1];const s1=sq?sq[0]:ai>=0?ax:s,r=drawSpr(c,s1,sq?artImg(sq[0].src):ai>=0?am:q.im,ai>=0?ai:g.t,clamp(g.t/(g.d||2)),ai<0&&s.blink&&g.bl<0),h=sprPt(s1,'hand',r),hd=sprPt(s1,'head',r);if(g.hold&&h)drawItem(c,g.hold,h[0],h[1]);c.restore();g.headW=hd?{x:g.x+hd[0]*f,y:gy(g.x)+hd[1]}:{x:g.x,y:gy(g.x)-100};return}
+  if(fr)ai=fr.i;else if(sq)ai=sq[1];const s1=fr?fr.s:sq?sq[0]:ai>=0?ax:s,r=drawSpr(c,s1,fr?fr.im:sq?artImg(sq[0].src):ai>=0?am:q.im,ai>=0?ai:g.t,fr?(fr.i+.5)/s1.frames:clamp(g.t/(g.d||2)),!fr&&ai<0&&s.blink&&g.bl<0,fr&&fr.f),ml=fr&&g.mlt,mi=ml&&artImg(ml.s.src);if(mi){c.save();c.globalAlpha*=ease(clamp(ml.a));drawSpr(c,ml.s,mi,ml.i,(ml.i+.5)/ml.s.frames);c.restore()}const h=sprPt(s1,'hand',r),hd=sprPt(s1,'head',r);if(g.hold&&h)drawItem(c,g.hold,h[0],h[1]);c.restore();g.headW=hd?{x:g.x+hd[0]*f,y:gy(g.x)+hd[1]}:{x:g.x,y:gy(g.x)-100};return}
  if(g.swim){c.save();c.translate(g.x,g.y+sin(T*2+g.x*.1));c.scale(1.7*(g.f||1),1.7);VIS.swimmer(c,g);if(LOOKS[g.look]&&LOOKS[g.look].long){c.fillStyle=LOOKS[g.look].hair[0];el(c,-3,-4,4,3);c.fill()}c.restore();g.headW={x:g.x,y:g.y-20};return}
  const sv={fat:J.fat,x:J.x,f:J.f,pose:J.pose,t:J.t,p:J.p,hold:J.hold,zzz:J.zzz,bub:J.bub,hand:J.hand,tip:J.tip,headW:J.headW,o:J.o,ht:J.ht},cs=[SHO,SHO2,BEARD,BEARDL,BEARDD],L=LOOKS[g.look]||LOOKS.dave;
  LOOK=L;if(L.shorts){SHO=L.shorts[0];SHO2=L.shorts[1]}if(L.hair){BEARD=L.hair[0];BEARDL=L.hair[1];BEARDD=L.hair[2]}
  Object.assign(J,{fat:0,x:g.x,f:g.f||1,pose:g.pose||'stand',t:g.t,p:clamp(g.t/(g.d||2)),hold:g.hold||null,zzz:false,bub:g.bub,ht:''});
  c.save();if(L.sc){c.translate(g.x,gy(g.x));c.scale(L.sc,L.sc);c.translate(-g.x,-gy(g.x))}try{drawJimmy(c);g.headW=J.headW}finally{Object.assign(J,sv);[SHO,SHO2,BEARD,BEARDL,BEARDD]=cs;LOOK=null;c.restore()}}
-function updGuests(dt){for(const g of GUESTS){g.t+=dt;if(g.to!=null&&!g.swim)g.to=clearOf(g.to,FIRE-32,FIRE+32);if(g.to!=null){const dx=g.to-g.x,sp=g.sp||(g.swim?32:42);if(abs(dx)<1){g.x=g.to;g.to=null;g.pose=g.then||'stand';g.t=0;if(g.face)g.f=g.face}else{g.f=dx>0?1:-1;g.x+=g.f*min(abs(dx),sp*dt);if(!g.swim)g.pose='walk'}}}}
+function updGuests(dt){for(const g of GUESTS){g.t+=dt;if(g.to!=null&&!g.swim)g.to=clearOf(g.to,FIRE-32,FIRE+32);if(g.to!=null){const dx=g.to-g.x,sp=g.sp||(g.swim?32:42),end=()=>{g.x=g.to??g.x;g.to=null;g.pose=g.then||'stand';g.t=0;if(g.face)g.f=g.face};if(!g.swim&&g.fr&&(g.wst||g.wg===g.to||abs(dx)>34)&&abs(sp-42)<14){g.pose='walk';flowWalk(g,dx,dt,g.to,end,sp)}else if(abs(dx)<1){g.x=g.to;g.to=null;g.pose=g.then||'stand';g.t=0;if(g.face)g.f=g.face}else{g.wst=null;g.wt=9;g.f=dx>0?1:-1;g.x+=g.f*min(abs(dx),sp*dt);if(!g.swim)g.pose='walk'}}}}
 // gag steps for guests: GU(id,{...} or ()=>({...})) sets fields, GS says, GW waits until arrived, GX removes
 const GU=(id,o)=>({wait:.01,start(){let g=GUESTS.find(q=>q.id==id);if(!g){g={id,look:id,x:0,f:-1,pose:'stand',t:0};GUESTS.push(g)}const v=typeof o=='function'?o():o;if(v.pose||v.to!=null)g.t=0;if(v.to!=null&&!v.then)g.then='stand';Object.assign(g,v)}});
 const GS=(id,txt,d=3,snd)=>({wait:d,snd,start(){const g=GUESTS.find(q=>q.id==id);if(g)g.bub={text:txt,until:T+d-.2}}});
@@ -1180,7 +1324,7 @@ gagF('fatfish','u','day',()=>{const grow=(a,b)=>(p)=>{J.fat=a+(b-a)*p};return[{w
  S_('slump',3,"Is it me, or is the island getting smaller?",{h:0}),S_('jacks',3,'Couch to 5K! One... two...'),S_('lie',3.5,'...diet starts tomorrow.'),
  {p:'sit',d:3,s:'Tomorrow-ish.',f:grow(1,0)}]});
 // the skinny jab: thin by lunchtime, round by teatime
-gagF('jab','u','day',()=>{const to=(a,b)=>p=>{J.build=Math.round(a+(b-a)*p)},is=b=>({start(){J.build=b}});return[{v:'coolbox',a:[540,22],b:[262,6],d:8,id:'cb',stay:1},{w:225},S_('crouch',2,'Ooh. Post.',{f:1,snd:'thud@1.4'}),{vx:'cb'},
+gagF('jab','u','day',()=>{const to=(a,b)=>p=>{J.build=a+(b-a)*p},is=b=>({start(){J.build=b}});return[{v:'coolbox',a:[540,22],b:[262,6],d:8,id:'cb',stay:1},{w:225},S_('crouch',2,'Ooh. Post.',{f:1,snd:'thud@1.4'}),{vx:'cb'},
  S_('hold',3.5,'"Nozempic. One jab, once a week."',{h:'pen'}),S_('hold',2.6,'So Monday to Sunday, then.'),{w:40},S_('hold',2.4,'Ow. Ow. Oh, is that it?',{f:1,h:'pen',snd:'click,jab@.15',...is('jab')}),
  S_('stand',2.2,'',{h:0,f:to(2,5),snd:'slim@.1'}),S_('admire',3,'I have a WAIST!',{snd:'ting',...is('slim')}),S_('hold',3,'Fish? I could not possibly.',{h:'fish'}),{v:'yacht',a:[560,-46],b:[-560,-46],d:16},S_('pose',3.2,'Take your time, ladies.',{h:0}),S_('dance',4,'Hello, cheekbones!',{snd:'strut'}),{w:-30},
  S_('hold',2.4,'Time for a top-up.',{f:1,h:'pen'}),S_('hold',2.8,'Click. Click click. ...Empty.',{snd:'click@.15,click@.75,click@1',hush:1}),S_('lookup',2.4,'That was not thunder.',{h:0,snd:'rumble',start(){P.shake=.5}}),DO(()=>{P.shake=0}),S_('hold',2.4,'Just the one fish.',{h:'fish',snd:'chomp@1.4'}),
@@ -1671,7 +1815,7 @@ function runStep(dt){
   if(cur.walk==null&&!cur.pose){const c=cur;cur=null;c.end&&c.end()}}
  if(!cur)return;
  cur.t+=dt;J.t+=dt;
- if(cur.walk!=null){const dx=cur.walk-J.x,sp=cur.run?100:42;J.pose=cur.run?'run':'walk';if(abs(dx)<1){J.x=cur.walk;done()}else{J.f=dx>0?1:-1;J.x+=J.f*min(abs(dx),sp*dt)}}
+ if(cur.walk!=null){const dx=cur.walk-J.x,sp=cur.run?100:42;J.pose=cur.run?'run':'walk';if(abs(dx)<1&&!J.wst){J.x=cur.walk;J.wg=null;done()}else if(!cur.run&&J.build==null&&J.av&&J.av.flow&&(J.wst||J.wg===cur.walk||abs(dx)>34))flowWalk(J,dx,dt,cur.walk,done);else{J.wst=null;J.wt=9;J.f=dx>0?1:-1;J.x+=J.f*min(abs(dx),sp*dt)}}
  else{const p=min(1,cur.t/cur.d);J.pose=cur.pose;J.p=p;cur.f&&cur.f(p,cur.t,dt);if(cur.t>=cur.d)done()}
 }
 function done(){const c=cur;cur=null;c.end&&c.end()}
@@ -1703,9 +1847,9 @@ function update(dt){
  if(P.blimp){P.blimp.x+=dt*max(24,15*S);if(P.blimp.x>W+((P.blimp.len||300)+150)*max(.6,S)){P.blimp=null;P.bt=rnd(60,120)}}
  if(P.shoot){P.shoot.t+=dt;if(P.shoot.t>1.2)P.shoot=null}else if(nightF(hour)>.8&&Math.random()<dt/40)shoot();
  const nye=(MON==11&&DAY==31&&hour>=23)||(MON==0&&DAY==1&&hour<1);if(nye&&Math.random()<dt*1.2)rocketFW();
- for(const r of P.rk){r.y+=r.vy*dt;if(r.y<r.top){r.dead=true;SOUND.boom(r);for(let i=0;i<46;i++){const a=rnd(TAU),v=rnd(40,120)*max(.7,S);P.sp.push({x:r.x,y:r.y,vx:cos(a)*v,vy:sin(a)*v,l:rnd(1.2,2),c:r.c})}}}
+ for(const r of P.rk){r.y+=r.vy*dt;if(r.y<r.top){r.dead=true;(P.bursts=P.bursts||[]).push({x:r.x,y:r.y,t:T,rgb:[1,3,5].map(i=>parseInt(r.c.substr(i,2),16)/255)});SOUND.boom(r);for(let i=0;i<110;i++){const a=rnd(TAU),v=rnd(40,120)*max(.7,S);P.sp.push({x:r.x,y:r.y,vx:cos(a)*v,vy:sin(a)*v,l:rnd(1.2,2),c:r.c})}}}
  P.rk=P.rk.filter(r=>!r.dead);for(const p of P.sp){p.vy+=50*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt}P.sp=P.sp.filter(p=>p.l>0);
- if(J.pose=='uke'&&Math.random()<dt*1.8)P.notes.push({x:J.x+20,y:gy(J.x)-30,t:0,s:pickOne(['♪','♫'])});
+ if(J.pose=='uke'&&(!J.av||!J.av.flow||J.av.at=='uke')&&Math.random()<dt*1.8)P.notes.push({x:J.x+20,y:gy(J.x)-30,t:0,s:pickOne(['♪','♫'])});
  for(const n of P.notes)n.t+=dt;P.notes=P.notes.filter(n=>n.t<2.5);
 }
 
@@ -1762,10 +1906,10 @@ function drawOverlays(N){
  if(P.cruise&&P.cruise.u>.15&&P.cruise.u<.85){const s=max(.6,S)*1.1,x=P.cruise.u*W;X.fillStyle='#fff';for(let i=0;i<3;i++)if(Math.random()<.18){X.globalAlpha=.9;X.beginPath();X.arc(x+rnd(-30,34)*s,HZ-rnd(10,22)*s,rnd(1.5,3)*s,0,TAU);X.fill()}X.globalAlpha=1}
  if(P.rocket&&P.rocket.y<HZ){const r=P.rocket,s=max(.6,S);X.globalCompositeOperation='lighter';X.fillStyle='#ffb040';X.beginPath();X.ellipse(r.x,r.y+8*s+sin(T*40)*s,2.5*s,6*s,0,0,TAU);X.fill();X.globalCompositeOperation='source-over'}
  if(P.wx.lightning>T&&!PRE&&Math.random()<1/60){P.flash={t:T,x:rnd(.1,.9)*W}}
- if(P.flash&&T-P.flash.t<.5){const a=1-(T-P.flash.t)/.5;X.fillStyle=`rgba(255,255,255,${.35*a})`;X.fillRect(0,0,W,H);X.strokeStyle=`rgba(255,255,240,${a})`;X.lineWidth=2.5;X.beginPath();let x=P.flash.x,y=0;X.moveTo(x,y);while(y<HZ){y+=HZ/8;x+=Math.sin(y*12.9+P.flash.t*99)*24;X.lineTo(x,y)}X.stroke()}
+ if(LITART&&S3()&&FX&&CFG.quality!='light')bolt(X);else if(P.flash&&T-P.flash.t<.5){const a=1-(T-P.flash.t)/.5;X.fillStyle=`rgba(255,255,255,${.35*a})`;X.fillRect(0,0,W,H);X.strokeStyle=`rgba(255,255,240,${a})`;X.lineWidth=2.5;X.beginPath();let x=P.flash.x,y=0;X.moveTo(x,y);while(y<HZ){y+=HZ/8;x+=Math.sin(y*12.9+P.flash.t*99)*24;X.lineTo(x,y)}X.stroke()}
  for(const m of P.met){const q=m.t/1.2,x=m.x-q*W*.3,y=m.y+q*HZ*.2;X.strokeStyle=`rgba(255,255,255,${1-q})`;X.lineWidth=1.6;X.beginPath();X.moveTo(x,y);X.lineTo(x+50,y-28);X.stroke()}
  if(P.shoot){const s=P.shoot,q=s.t/1.2,x=s.x-q*W*.35,y=s.y+q*HZ*.2;const g=X.createLinearGradient(x,y,x+80,y-46);g.addColorStop(0,`rgba(255,255,255,${1-q})`);g.addColorStop(1,'rgba(255,255,255,0)');X.strokeStyle=g;X.lineWidth=2;X.beginPath();X.moveTo(x,y);X.lineTo(x+80,y-46);X.stroke()}
- X.globalCompositeOperation='lighter';for(const p of P.sp){X.globalAlpha=clamp(p.l);X.fillStyle=p.c;X.fillRect(p.x,p.y,2.2,2.2)}for(const r of P.rk){X.fillStyle='#ffd';X.fillRect(r.x,r.y,2,6)}X.globalAlpha=1;X.globalCompositeOperation='source-over';
+ if(LITART&&S3()&&FX&&CFG.quality!='light')sparks(X);else{X.globalCompositeOperation='lighter';for(const p of P.sp){X.globalAlpha=clamp(p.l);X.fillStyle=p.c;X.fillRect(p.x,p.y,2.2,2.2)}for(const r of P.rk){X.fillStyle='#ffd';X.fillRect(r.x,r.y,2,6)}X.globalAlpha=1;X.globalCompositeOperation='source-over'}
  const q0=T-TITLE0;if(q0<8.5&&CFG.title){const a=q0<1.5?q0/1.5:q0<6.5?1:1-(q0-6.5)/2;X.globalAlpha=clamp(a);X.textAlign='center';X.fillStyle='#fff';X.font=`${clamp(54*S,34,max(84,32*S))}px ${FONT}`;X.shadowColor='rgba(0,0,0,.35)';X.shadowBlur=12;X.fillText('Jimmy Castaway',W/2,HZ*.2);X.shadowBlur=0;X.textAlign='left';X.globalAlpha=1}
 }
 
@@ -1868,7 +2012,7 @@ SOUND.tick=()=>{
  for(const v of P.vis){const near=clamp(1.2-abs(v.x)/(560*Math.sqrt(max(1,v.sc||1)))),h=HUMS[v.k];if(h)hum(h[0],h[1]*near*(v.stay&&v.q>=1?.45:1),pan(v.x));if(v.party)hum('party',near,pan(v.x));
   if(!SOUND.seen.has(v)&&abs(v.x)<440){SOUND.seen.add(v);const q=CRIES[v.k];if(q)SOUND.auto(q[0],{...q[1],pan:pan(v.x)})}}
  if(P.drone)hum('buzz',clamp(1.2-abs(P.drone.x-J.x)/520),pan(P.drone.x));if(P.rocket)hum('roar',clamp(P.rocket.y/HZ+.3),P.rocket.x/W*1.4-.7);if(P.cruise){const q=clamp(1.3-abs(P.cruise.u-.5)*2);hum('ship',q*.7,P.cruise.u-.5);hum('party',q*.5,P.cruise.u-.5)}
- if(P.surge>.05)hum('surge',P.surge*.7,.4);if(P.quake>T)hum('quake',min(1,P.quake-T),0);if(J.pose=='uke')hum('uke',1,0);if(P.wx.aurora>T)hum('shimmer',1,0);
+ if(P.surge>.05)hum('surge',P.surge*.7,.4);if(P.quake>T)hum('quake',min(1,P.quake-T),0);if(J.pose=='uke'&&(!J.av||!J.av.flow||J.av.at=='uke'))hum('uke',1,0);if(P.wx.aurora>T)hum('shimmer',1,0);
  if(fx)SOUND.s.scene(run)};
 SOUND.splash=(x,s)=>{if(T>1)SOUND.auto(s<.9?'plop':'splash',{vol:s<.9?s*.55:min(1,.35+s*.45),pan:clamp(x/400,-1,1)*.7})};
 SOUND.boom=r=>{if(CFG.soundScenes&&SOUND.live())SOUND.s.cue('burst',{at:SOUND.ctx.currentTime+.15,vol:rnd(.6,1),pan:r.x/W*1.4-.7,rate:rnd(.85,1.15)})};
@@ -1930,7 +2074,7 @@ function frame(now){
   if(nightF(hour)<.8){const hx=sx+10,hy=sy-9,tn=sin(T*.5)>.6?-1:1;G.fillStyle='#fff';G.beginPath();G.ellipse(hx,hy,6,3.6,0,0,TAU);G.fill();G.fillStyle='#9aa3ad';G.beginPath();G.ellipse(hx-1,hy-1,5,2,0,0,TAU);G.fill();G.fillStyle='#fff';G.beginPath();G.arc(hx+tn*5,hy-4,2.6,0,TAU);G.fill();G.fillStyle='#f0a02a';G.fillRect(hx+tn*7-(tn<0?3:0),hy-4.5,3,1.2);G.strokeStyle='#f0a02a';G.lineWidth=.8;G.beginPath();G.moveTo(hx,hy+3);G.lineTo(hx,hy+6);G.stroke()}}
  if(FX){if(!s3)reflectActors(G);if(!s3)mist(G,hour)}
  G.setTransform(D*S,0,0,D*S,D*OX,D*OY);if(s3&&N<.8)prop(G,'gullsit',312,-47);drawVis(G,false);
- if(s3){flush3(N,Wm);if(FX){X.setTransform(1,0,0,1,0,0);reflect3(X)}blit();W3();lit(X,'island');drawPalm3(X);drawSign3(X);sandText(X);campLight(X,N);drawFire(X,N,'flames');shadow3(X,N,Wm);G.setTransform(D*S,0,0,D*S,D*OX,D*OY)}else drawIsland(G);
+ if(s3){flush3(N,Wm);if(FX){X.setTransform(1,0,0,1,0,0);reflect3(X)}blit();W3();lit(X,'island');drawPalm3(X);drawSign3(X);sandText(X);campLight(X,N);drawFire(X,N,'flames');shadow3(X,N,Wm);liveLights();liveScene(X);G.setTransform(D*S,0,0,D*S,D*OX,D*OY)}else drawIsland(G);
  for(const e of P.fx){if(e.t<0)continue;const q=e.t/1.4;G.strokeStyle=`rgba(255,255,255,${.9*(1-q)})`;G.lineWidth=1.4;G.beginPath();G.ellipse(e.x,e.y,(4+q*20)*e.s,(1.5+q*5)*e.s,0,0,TAU);G.stroke();if(e.t<.4){G.fillStyle='rgba(255,255,255,.85)';for(let i=-1;i<=1;i++){G.beginPath();G.arc(e.x+i*5*e.s,e.y-sin(e.t/.4*PI)*12*e.s*(1-abs(i)*.4),1.6,0,TAU);G.fill()}}}
  const Gx=FX?A:G;if(FX){A.setTransform(1,0,0,1,0,0);A.clearRect(0,0,ac.width,ac.height);A.setTransform(G.getTransform())}
  drawPeri(Gx);if(!s3)drawPalm(Gx);drawLights(Gx,0,true);if(!s3){drawSign(Gx);drawPit(Gx)}drawCastle(Gx);drawDish(Gx);drawStoryProps(Gx);drawCrab(Gx);
