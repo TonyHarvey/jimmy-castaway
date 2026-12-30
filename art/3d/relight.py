@@ -26,3 +26,11 @@ class Rig:
         for o,h in s.keep[0]: o.hide_render=h
         s.s.view_settings.exposure=s.keep[1]; s.t.links.new(s.plain,s.bg.inputs[0]); s.bg.inputs[1].default_value=s.power
         for o in s.mine: o.hide_render=True
+    def normals(s,shoot):
+        """Which way every bit of the surface faces, seen from the camera (red right, green up, blue towards us): what the game needs to light him from anywhere."""
+        if not hasattr(s,'NM'):
+            m=s.NM=bpy.data.materials.new('facing'); m.use_nodes=True; t=m.node_tree; t.nodes.clear(); n=lambda k:t.nodes.new('ShaderNode'+k); g,v,a,e,o=n('NewGeometry'),n('VectorTransform'),n('VectorMath'),n('Emission'),n('OutputMaterial')
+            v.vector_type='NORMAL'; v.convert_from='WORLD'; v.convert_to='CAMERA'; a.operation='MULTIPLY_ADD'; a.inputs[1].default_value=(.5,.5,-.5); a.inputs[2].default_value=(.5,.5,.5); l=t.links.new; l(g.outputs['Normal'],v.inputs[0]); l(v.outputs[0],a.inputs[0]); l(a.outputs[0],e.inputs[0]); l(e.outputs[0],o.inputs[0])
+        S=s.s; V_=S.view_settings; keep=V_.view_transform,V_.look,V_.exposure,S.cycles.samples,S.cycles.use_denoising,S.cycles.max_bounces; L=bpy.context.view_layer
+        V_.look='None'; V_.view_transform='Raw'; V_.exposure=0.; S.cycles.samples=24; S.cycles.use_denoising=False; S.cycles.max_bounces=0; L.material_override=s.NM; shoot()
+        L.material_override=None; V_.view_transform=keep[0]; V_.look=keep[1]; V_.exposure,S.cycles.samples,S.cycles.use_denoising,S.cycles.max_bounces=keep[2:]

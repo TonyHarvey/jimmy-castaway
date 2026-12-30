@@ -6,6 +6,7 @@ Everything in the game is modelled in code and rendered with Blender's Cycles th
 - `figure.py`: a figure that takes the game's own pose angles (`poses.json`, exported from `pose()` in the game).
 - `sprites.py`: renders a figure in every pose, with a blink frame and a cast shadow for each way he can face.
 - `acts.py`: the acting between and inside the poses (sets `jimmyact`, `jimmyxact`, `guest-<name>act`): in-between poses, weight shifts, glances, nods and shrugs.
+- `film.py`: packs the flowing movements (sets `jimmyflow`, `jimmyxflow`, `guest-<name>flow`) as short AV1 films, one per movement and light. `movements.py` puts them into the game's asset files. The rendered films are not in this repository, only the finished files.
 - `stage.py`, `scene.py`: the island, palm, sea and clouds, by day, dusk and night.
 - `clouds.py`, `sky.py`: the drifting clouds, high cloud, Milky Way and moon (`pack.py RAWDIR out sky` packs them).
 - `cinema.py`: a test only, not part of the game: one 8-second campfire scene, path traced as a whole. `cinema/` holds its painted sky and the finished film.

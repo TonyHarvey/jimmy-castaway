@@ -133,7 +133,9 @@ Use `GOARCH=arm64` for Arm laptops.
 - `scene-day.js`, `scene-dusk.js`, `scene-night.js`, `scene-nightfire.js`: the island and sea by day, sunset, moonlight and firelight, loaded only when needed
 - `lit-*.js`: people and things in sunset, moonlight and firelight, loaded only when needed
 - `xmas.js`: Jimmy in his Santa hat, loaded in December only
-- `act-*.js`: in-between poses and glances, loaded once the scene is up and never on the light setting
+- `flow-*.js` and `lit-*-f*.js`: every movement of Jimmy and his visitors, as short films the game unpacks when it needs them. `art/3d/film.py` and `art/3d/movements.py` make these
+- `lit-m-*.js`: which way every surface faces, so that lightning, fireworks and the campfire can light people as they happen
+- `act-*.js`: a few extra poses, never loaded on the light setting
 
 `sound.js` sits in the same folder but isn't built: it is written by hand, and works out every sound in code. Copy it to `windows/assets` and `linux/assets` too. Boats, animals, poses and props bring their own sounds to a scene, and speech bubbles are mumbled. A step can play something else with `snd`.
 
