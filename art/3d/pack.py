@@ -29,7 +29,7 @@ def flowing(who):
         if not all(k in M for k in ks): (any(k in M for k in ks) and print('incomplete',n)); continue
         z=.8 if p.get('small') else 1.; o=lambda k,w:(lambda im:im if z==1 else im.resize((round(im.width*z),round(im.height*z)),Image.LANCZOS))(Image.open('%s/%s.%s.png'%(D,k,w)).convert('RGBA'))
         ims=[o(k,'y') for k in ks]; k=ims[0].width/300.; b=bbox(ims); b=(b[0],b[1],b[2]+(b[2]-b[0])%2,b[3]+(b[3]-b[1])%2); w,h=b[2]-b[0],b[3]-b[1]; px=lambda key,pt:[round((M[key][pt][0]+150)*k-b[0],1),round((M[key][pt][1]+130)*k-b[1],1)]
-        s=dict(src='%s-%s'%(who,n)+X,frames=N,w=w,h=h,scale=round(1/k,5),head=[px(q,'head') for q in ks],hand=[px(q,'hand') for q in ks],anchor=[px(ks[0],'heel')[0],px(ks[0],'origin')[1]] if n.startswith('lie') else px(ks[0],'origin'),mode=p['mode'],lit={})
+        s=dict(src='%s-%s'%(who,n)+X,frames=N,w=w,h=h,scale=round(1/k,5),head=[px(q,'head') for q in ks],hand=[px(q,'hand') for q in ks],anchor=px(ks[0],'origin'),mode=p['mode'],lit={})
         if p.get('rate'): s['rate']=p['rate']
         if any('tip' in M[q] for q in ks): s['tip']=[px(q,'tip') if 'tip' in M[q] else None for q in ks]
         if p.get('seat'): s['seat']=[px(ks[0],'heel')[0],s['anchor'][1]]
@@ -57,7 +57,7 @@ def figure(who):
         bl=n+'_b' in M; o=lambda k:Image.open(plain(D,k)).convert('RGBA'); ims=[o(k) for k in ks+([n+'_b'] if bl else [])]; k=ims[0].width/300.; b=bbox(ims); w,h=b[2]-b[0],b[3]-b[1]
         px=lambda key,pt:[round((M[key][pt][0]+150)*k-b[0],1),round((M[key][pt][1]+130)*k-b[1],1)]
         s=dict(src='%s-%s'%(who,n)+X,frames=N,w=w,h=h,scale=round(1/k,5),head=[px(q,'head') for q in ks],hand=[px(q,'hand') for q in ks])
-        s['anchor']=[px(ks[0],'heel')[0],px(ks[0],'origin')[1]] if n.startswith('lie') else px(ks[0],'origin')
+        s['anchor']=px(ks[0],'origin')
         if bl: s['blink']=1
         if 'tip' in M[ks[0]]: s['tip']=[px(q,'tip') for q in ks]
         if p.get('seat'): s['seat']=[px(ks[0],'heel')[0],s['anchor'][1]]

@@ -52,6 +52,8 @@ for j,(n,i,o,lid) in enumerate(jobs):
     fig.pose(n,o,lid); R=fig.root; dz=0 if p_[n].get('bob') else -o['dy']/U; lie=n.startswith('lie'); YAW=54-o.get('yaw',0.)
     R.rotation_mode='XYZ'; R.rotation_euler=(np.radians(-90) if lie else 0,0,np.radians(YAW)); hx=o.get('hx',0.); R.location=(hx*np.cos(np.radians(YAW)),hx*np.sin(np.radians(YAW)),(.225 if lie else -fig.pts['low']+dz))
     if lie: R.rotation_euler=(rot3:=(__import__('mathutils').Matrix.Rotation(np.radians(YAW+18),3,'Z')@__import__('mathutils').Matrix.Rotation(np.radians(-90),3,'X')).to_euler())
+    if 'lay' in o:      # on the way down: tipped back about the hips, which stay where they are on the sand
+        a_=o['lay']; Mx=__import__('mathutils').Matrix.Rotation; R.rotation_euler=(Mx(np.radians(YAW+18*a_),3,'Z')@Mx(np.radians(-90*a_),3,'X')).to_euler(); R.location=(0,0,.185*(1-a_)+.225*a_+.10*np.sin(np.pi*a_)*o.get('lift',0.))
     bpy.context.view_layer.update(); gnd.visible_camera=False; gnd.is_shadow_catcher=False
     W_=lambda p: R.matrix_world@Vector(p); name='%s_%s'%(n,i); FULL or shoot(os.path.join(D,name+'.png'))      # FULL: every picture is in one of the lights, the plain one is not needed
     q=dict(hand=gu(W_(fig.pts['hand'])),hand2=gu(W_(fig.pts['hand2'])),head=gu(W_(fig.pts['head']+V(0,0,.05))),origin=gu(Vector((0,0,0)) if not lie else Vector((0,0,0))),seat=gu(W_(fig.pts['seat'])),heel=gu(W_(fig.pts['heel'])))
