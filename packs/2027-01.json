@@ -1,0 +1,107 @@
+{
+  "month": "2027-01",
+  "title": "January: new year, same island",
+  "headlines": [
+    "HEATING NOW A LUXURY. NATION ISSUED WITH SECOND JUMPER",
+    "£2 BUS FARE RETURNS. BUS EXPECTED SHORTLY AFTER",
+    "4 MILLION HALF-PRICE TRAIN TICKETS. 4 MILLION PEOPLE IN ONE QUEUE",
+    "SONG FROM 1984 IS CHRISTMAS NUMBER ONE. YOUTH OF TODAY BLAMED",
+    "TAX RETURN DUE 31 JANUARY. NATION TO START IT 31 JANUARY",
+    "SMART FRIDGE KNOWS ABOUT THE CHEESE. SMART FRIDGE SAYS NOTHING",
+    "COMPUTER MEMORY TOO DEAR. NATION TRIES REMEMBERING THINGS",
+    "STORM GIVEN NAME. TRAMPOLINES ALREADY TWO COUNTIES AWAY",
+    "DRY JANUARY GOING WELL, SAYS MAN ON JANUARY 2ND",
+    "SUPERHERO FILM BREAKS RECORDS, AND SEVERAL BLADDERS"
+  ],
+  "gags": [
+    {"id":"taxreturn27","r":"c","when":"any","steps":[
+      {"w":-30},{"p":"sit","d":0.6,"f":1},
+      {"p":"write","d":3.5,"h":"paper","s":"Occupation: castaway."},
+      {"p":"write","d":3.5,"s":"Allowable expenses: one crab."},
+      {"p":"sit","d":3,"h":"","s":"Plenty of time. It's only due this month."}]},
+    {"id":"pricecap27","r":"c","when":"eve","steps":[
+      {"w":8},{"fx":"flare"},{"p":"sit","d":2,"f":1,"s":"Ahh. Lovely and warm."},
+      {"p":"read","d":3.5,"h":"letter","s":"Heating's up 26 per cent?!"},
+      {"crab":30},{"p":"point","d":3,"h":"","s":"Put a jumper on, Pinch. I'm not made of logs."}]},
+    {"id":"busfare27","r":"c","when":"day","steps":[
+      {"w":200},{"p":"lookout","d":3.5,"f":1,"s":"Two-pound bus fares! Any minute now."},
+      {"v":"rowboat","a":[560,-30],"b":[-560,-30],"d":15},
+      {"v":"rowboat","a":[660,-30],"b":[-460,-30],"d":15},
+      {"p":"cross","d":3,"s":"..."},
+      {"p":"wave","d":3,"s":"Typical. Two at once."},
+      {"p":"slump","d":3,"s":"And neither of them stopped."}]},
+    {"id":"lastxmas27","r":"c","when":"any","steps":[
+      {"w":8},{"crab":40},{"p":"sit","d":1,"f":1},
+      {"p":"uke","d":5,"s":"Number one again, Pinch! Since 1984!"},
+      {"crab":-210},{"p":"uke","d":3,"s":"It's January? So?"},
+      {"p":"sit","d":2.5,"s":"Only eleven months till it's back."}]},
+    {"id":"veganuary27","r":"c","when":"day","steps":[
+      {"w":212},{"p":"fish","d":4,"f":1,"s":"Here, fishy fishy..."},
+      {"p":"hold","d":3,"h":"fish","s":"Oh. Wait. Veganuary."},
+      {"p":"throw","d":0.9,"h":""},
+      {"p":"wave","d":2.5,"s":"See you on the first of February!"}]},
+    {"id":"bluemonday27","r":"c","when":"day","steps":[
+      {"w":0},{"p":"slump","d":3.5,"s":"Blue Monday. Saddest day of the year."},
+      {"p":"lookout","d":3,"f":1,"s":"Sunshine. No boss. No emails."},
+      {"p":"scratch","d":2.5,"s":"Hmm."},
+      {"p":"lie","d":4,"s":"I'll try to be sad about it later."}]},
+    {"id":"railsale27","r":"u","when":"day","steps":[
+      {"w":-60},{"p":"phone","d":3,"f":1,"h":"phone","s":"Half-price train tickets!"},
+      {"p":"read","d":3.5,"s":"You are number 3,999,999 in the queue."},
+      {"wait":2},
+      {"p":"dance","d":3,"h":"","s":"Got one! Crewe, 5.14 in the morning!"},
+      {"p":"lookout","d":2.5,"f":-1,"s":"Now, where's the station?"},
+      {"p":"slump","d":2.5}]},
+    {"id":"darts27","r":"u","when":"any","steps":[
+      {"w":-50},{"p":"hold","d":3,"f":-1,"h":"stick","s":"Jimmy needs double top for the title..."},
+      {"p":"throw","d":0.9,"h":"","snd":"thud@.6"},
+      {"p":"clap","d":3,"s":"ONE HUNDRED AND EIGHTYYY!","snd":"applause@.3"},
+      {"p":"scratch","d":3,"s":"I don't actually know the rules."}]},
+    {"id":"smartfridge27","r":"u","when":"day","steps":[
+      {"v":"crate","a":[540,22],"b":[262,6],"d":8,"id":"fr","stay":1},{"w":225},
+      {"p":"lookout","d":2.5,"f":1,"s":"One of those clever fridges!"},
+      {"vs":"fr","s":"YOU ARE OUT OF MILK."},{"p":"stand","d":3},
+      {"p":"cross","d":3,"s":"I've been out of milk for twelve years."},
+      {"vs":"fr","s":"YOU ATE THE LAST FISH AT 2AM."},{"p":"startled","d":1.5},
+      {"vm":"fr","b":[600,22],"d":6},{"p":"fist","d":3,"s":"Nobody likes a grass!"}]},
+    {"id":"ramprices27","r":"u","when":"day","steps":[
+      {"w":-190},{"p":"crouch","d":2,"f":-1,"s":"Is that...?"},
+      {"p":"hold","d":3.5,"h":"stick","s":"A stick of RAM! I'm a millionaire!","snd":"till@1"},
+      {"p":"read","d":3,"s":"Oh. It's just a stick.","snd":"wah@1.2"},
+      {"p":"stand","d":3,"h":"","s":"My first PC had four megabytes. We coped."}]},
+    {"id":"bigfilm27","r":"u","when":"night","steps":[
+      {"w":8},{"crab":36},{"p":"sit","d":2,"f":1},
+      {"p":"read","d":3.5,"h":"phone","s":"The big superhero film, Pinch. At last."},
+      {"p":"read","d":3.5,"s":"Who's he? Is he new? Was he dead?"},
+      {"p":"read","d":3.5,"s":"I have to watch HOW many others first?"},
+      {"p":"lie","d":4,"h":"","s":"Wake me for the bit after the credits."}]},
+    {"id":"dryjanuary27","r":"u","when":"day","steps":[
+      {"w":40},{"p":"hold","d":3,"f":1,"h":"bottle","s":"Dry January. Not a drop."},
+      {"fx":"rain","d":9},{"p":"lookup","d":2.5,"h":""},
+      {"p":"slump","d":3.5,"s":"Oh, very funny.","snd":"rimshot@.8"},
+      {"p":"umbrella","d":3,"h":"leaf"},{"p":"stand","d":0.6,"h":""}]},
+    {"id":"panicbread27","r":"u","when":"day","steps":[
+      {"w":60},{"fx":"snow","d":18},{"p":"lookup","d":2.5,"s":"A snowflake!"},
+      {"p":"startled","d":1,"s":"BUY ALL THE BREAD!"},
+      {"w":-90,"run":1},{"w":150,"run":1},
+      {"p":"hold","d":3.5,"f":1,"h":"coconut","s":"Last one on the shelf. Mine."},
+      {"p":"cross","d":3,"h":"","s":"Schools are shut. I checked. There aren't any."}]},
+    {"id":"namedstorm27","r":"r","when":"dusk","steps":[
+      {"w":20},{"p":"read","d":3.5,"f":1,"h":"radio","s":"They've given this storm a name."},
+      {"fx":"lightning","d":9},{"fx":"rain","d":11},
+      {"p":"startled","d":1,"h":""},{"w":-84,"run":1},
+      {"p":"cross","d":3.5,"s":"Storm Kevin. It would be."},
+      {"v":"beachball","a":[-560,-120],"b":[560,-190],"d":5},
+      {"p":"lookout","d":3,"f":1,"s":"That's next door's. I'm not going round for it."},
+      {"p":"stand","d":1}]},
+    {"id":"burnsnight27","r":"l","when":"eve","steps":[
+      {"w":8},{"fx":"flare"},
+      {"p":"hold","d":3.5,"f":1,"h":"coconut","s":"Great chieftain o' the coconut race!"},
+      {"p":"sword","d":3,"h":"stick","s":"Happy Burns Night, Pinch!"},
+      {"v":"nessie","a":[300,-34],"b":[170,-34],"d":16},
+      {"p":"startled","d":1.5,"f":1,"h":"","snd":"sting"},
+      {"p":"stand","d":3,"s":"...You came all this way for supper?"},
+      {"p":"bow","d":2.5,"s":"Neeps or tatties, madam?"},
+      {"p":"admire","d":4,"s":"Best Burns Night ever. Nobody will believe it."}]}
+  ]
+}
