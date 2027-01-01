@@ -125,10 +125,23 @@ def fidgets():
     S1=B(nod=-13,lean=-.12,lid=.7,look=[4,8],shrug=.6,br=3.,sway=-.05,ra=[.5,1.3]); S2=B(nod=26,lean=.40,lid=1.,shrug=.2,sway=.09,ra=[1.0,2.3],la=[-.35,-.3],hip=b['hip']-10,ll=[.18,-.30],rl=[.14,-.28]); o['stand-sneeze']=glide([(0,b),(.45,dict(S1,nod=-7)),(.60,dict(S1,nod=-5)),(.95,S1),(1.10,S2),(1.24,dict(S2,nod=20,lean=.32)),(1.62,B(nod=3,lid=.6,lean=.03)),(1.95,b)],48)
     c=lambda k:Z(nod=6+20*k,lid=min(1.,.35+.7*k),roll=z['roll']+3*k,sway=.02*k,br=1.5*k,lean=z['lean']+.10*k); o['sit-doze']=glide([(0,z),(.7,c(.45)),(1.05,c(.35)),(1.9,c(.95)),(2.5,dict(c(1.),br=3.)),(3.1,c(1.05)),(3.22,Z(nod=-9,lid=0.,look=[-6,-2],shrug=.55,lean=z['lean']-.05,sway=-.06)),(3.55,Z(nod=-3,lid=0.,look=[-14,2],turn=-16)),(3.9,Z(lid=.1,look=[8,3],turn=4)),(4.3,z)],70)
     return o
-def liein(N=20):
-    """From sitting down on to his back: he lowers himself on his arms and the legs slide out. The game melts the last picture into the lying ones."""
-    z=whole('sit',F0('sit')); B=lambda **x:dict(copy.deepcopy(z),**x)
-    return glide([(0,z),(.16,B(lean=z['lean']+.10,nod=6,lid=.35,la=[-.3,.2],ra=[-.2,.2])),(.42,B(lean=-.55,nod=8,lid=.4,la=[-.95,-.35],ra=[-.85,-.35],ll=[1.50,1.05],rl=[1.44,1.00],sway=-.05)),(.66,B(lean=-1.05,nod=4,lid=.6,la=[-.9,-.6],ra=[-.8,-.6],ll=[1.52,1.34],rl=[1.47,1.30],sway=.03)),(.86,B(lean=-1.38,nod=-4,lid=.9,la=[-1.5,-2.5],ra=[-1.35,-2.4],ll=[1.55,1.50],rl=[1.51,1.46]))],N)
+def liein(N=36):
+    """From sitting on to his back, hips where they are: he leans back on his hands, goes down on his elbows, lies down and puts his arms behind his head. The last picture is the first lying one. Angles are in the world here; lay (0 to 1) tips the whole figure."""
+    z=whole('sit',F0('sit')); e=whole('lie',F0('lie')); h=np.pi/2
+    def k(t,lay,la,ra,ll,rl,**x): w=lay*h; f=lambda p:[p[0]-w,p[1]-w]; return (t,dict(copy.deepcopy(z),la=f(la),ra=f(ra),ll=f(ll),rl=f(rl),**x),lay)
+    W=lambda p,o=0.:[p[0]+h-o,p[1]+h]; T=2*np.pi
+    K=[k(0,0.,z['la'],z['ra'],z['ll'],z['rl']),
+       k(.16,.03,[.05,.55],[.12,.62],[1.40,1.32],[1.31,1.27],lean=.07,nod=5,lid=.3,shrug=.1),
+       k(.40,.26,[-.62,-.30],[-.56,-.26],[1.38,1.38],[1.30,1.32],nod=10,lid=.35,shrug=.35,look=[10,8]),
+       k(.66,.60,[-.95,-.10],[-.88,-.05],[1.28,1.42],[1.22,1.38],nod=13,lid=.5,shrug=.3),
+       k(.79,.79,[-1.18,-.95],[-1.10,-.88],[1.23,1.41],[1.23,1.40],nod=10,lid=.65,shrug=.2),
+       k(.92,.93,[-1.45,-1.45],[-1.36,-1.36],[1.20,1.40],[1.25,1.41],nod=6,lid=.8,shrug=.1),
+       k(1.20,1.,[e['la'][0]+h-T,e['la'][1]+h],[e['ra'][0]+h-T,e['ra'][1]+h],W(e['ll']),W(e['rl']),lid=1.)]
+    for a in('hip','head','lean','roll','hx','sway','turn','dy','dx'): K[-1][1][a]=e[a]
+    K[-1][1].update(nod=0.,shrug=0.,lid=1.,look=e['look'],dy=0.); K[0][1].update(dy=0.)
+    from scipy.interpolate import PchipInterpolator
+    L=PchipInterpolator([t for t,_,_ in K],[l for *_,l in K])(np.linspace(0,K[-1][0],N)); out=glide([(t,o) for t,o,_ in K],N)
+    return [dict(o,lay=float(np.clip(l,0,1))) for o,l in zip(out,L)]
 def flow(who):
     B=lambda n,**x:whole(n,F0(n),**x); K=lambda n,i:whole(n,intro(n)[i],hand=0.); o={}; S=B('stand'); jim=not who.startswith('guest')
     def put(name,frames,**k): o[name]=dict(P[name.split('-')[0]],frames=frames); [o[name].pop(a,None) for a in('fps','mode','bob')]; o[name].update(mode='pick',**k)

@@ -402,20 +402,23 @@ function flowPath(F,L,a,k){// the clips that lead from one pose to the next: [na
  if(fa)out(base(a),cut);if(k=='walk'){if(a!='run')q.push(['walk-go',0,F['walk-go']?F['walk-go'].frames-1:0])}else if(k=='run'){if(a!='walk')q.push(['run-in',0,F['run-in']?F['run-in'].frames-1:0])}
  else if(sk){inn('sit');if(k!='sit')inn(k)}else if(fk)inn(base(k),cut);return q}
 const FID={yawn:20.4,pat:20.5,laugh:22.4,sneeze:24.6,doze:16.3};// pictures a second
-function flowStep(o,k,F,dur,ph,left){// which picture of the set F somebody shows now: {s,i,f}, f how far into the next one; null: use the plain pose
- const L=o.fl||(o.fl={goal:k,q:[],t:0,lt:T,id:null});const dt=clamp(T-L.lt,0,.1);L.lt=T;L.left=left;
- const face=o.f<0?-1:1,ups=n=>!SEAT_.test(n)&&n!='lie'&&n!='run';if(!L.face)L.face=face;let turn=L.face!=face&&!L.q.some(c=>c[3]);
- if(turn&&!(F['stand-turn']&&ups(k)&&ups(L.goal)&&!o.wst&&!RODS.test(k)&&!(k=='walk'&&o.wg==null)&&(k=='walk'||L.left==null||L.left>.9)&&!(L.goal=='walk'&&k=='walk'&&!o.wg))){turn=false;L.face=face;L.flip=1}
- if(L.goal!=k||turn){const p=o.wst||o.wend==T&&!turn?[]:turn?[...flowPath(F,L,L.goal=='walk'?'stand':L.goal,'stand').map(c=>[...c,1]),['stand-turn',0,F['stand-turn'].frames-1,1],['stand-turn',F['stand-turn'].frames-1,0],...flowPath(F,L,'stand',k)]:flowPath(F,L,L.goal,k);if(turn){L.face=face;L.t=0}if(L.goal!='walk'&&L.goal!='run'&&F[L.goal]&&F[L.goal].rate&&L.ph!=null&&L.now==L.goal){const n=F[L.goal].frames,left=n-L.ph%n;if(left/F[L.goal].rate<.45)p.unshift([L.goal,L.ph%n,n-1])}
-  const c=L.q.length&&/-in$/.test(L.q[0][0])?L.q[0]:null;if(c&&!turn&&!(o.wst||o.wend==T)){// caught half way: finish going back, or turn round and go back
-   const x=c[0].slice(0,-3),base=SEAT_.test(x)&&x!='sit'?'sit':'stand',on=c[1]<c[2],at=on?c[1]+L.t:c[1]-L.t;if(on&&x==k)L.q=[c];else if(on&&x=='sit'&&SEAT_.test(k))L.q=[c].concat(flowPath(F,L,'sit',k));else{L.q=[on?[c[0],at,0]:c].concat(flowPath(F,L,base,k));if(on)L.t=0}}
+function flowStep(o,k,F,dur,ph,left,more){// which picture of the set F somebody shows now: {s,i,f}, f how far into the next one; null: use the plain pose
+ const L=o.fl||(o.fl={goal:k,q:[],t:0,lt:T,id:null});const dt=clamp(T-L.lt,0,.1);L.lt=T;L.left=left;L.more=more??left;
+ const face=o.f<0?-1:1,ups=n=>!SEAT_.test(n)&&n!='lie'&&n!='run';if(!L.face)L.face=face,seat=n=>SEAT_.test(n)||n=='lie',was=L.goal;let turn=L.face!=face&&!L.q.some(c=>c[3]),up=0;
+ if(turn){const t=F['stand-turn']&&!o.wst&&!RODS.test(k)&&k!='run'&&was!='run'&&!(k=='walk'&&o.wg==null)&&(k=='walk'||L.left==null||L.more>(seat(was)?1.9:seat(k)?1.4:.9))&&!(was=='walk'&&k=='walk'&&!o.wg);
+  if(seat(was)&&seat(k))turn=false;// nobody is mirrored sitting or lying down: he stays as he is until he gets up
+  else if(!t){if(!/^(stand|walk|run)$/.test(was)&&!(RODS.test(was)&&RODS.test(k)))up=1;L.face=face;turn=false}}// too little time to turn round on the spot: get up first, then change over
+ if(L.goal!=k||turn||up){let p=o.wst||o.wend==T&&!turn?[]:turn?[...flowPath(F,L,L.goal=='walk'?'stand':L.goal,'stand').map(c=>[...c,1]),['stand-turn',0,F['stand-turn'].frames-1,1],['stand-turn',F['stand-turn'].frames-1,0],...flowPath(F,L,'stand',k)]:up?[...flowPath(F,L,L.goal,'stand').map(c=>[...c,1]),...flowPath(F,L,'stand',k)]:flowPath(F,L,L.goal,k);{const c=L.q[0],i=c&&/^sit-(in|lie)$/.test(c[0])?p.findIndex(q=>q[0]==c[0]):-1;if(i>=0&&(turn||up||c[0]=='sit-lie')){p=p.slice(i);p[0][1]=c[1]<c[2]?min(c[2],c[1]+L.t):max(c[2],c[1]-L.t);up=up||1}}if(turn){L.face=face;L.t=0}if(L.goal!='walk'&&L.goal!='run'&&F[L.goal]&&F[L.goal].rate&&L.ph!=null&&L.now==L.goal){const n=F[L.goal].frames,left=n-L.ph%n;if(left/F[L.goal].rate<.45)p.unshift([L.goal,L.ph%n,n-1,turn||up?1:0])}
+  const c=L.q.length&&/-in$/.test(L.q[0][0])?L.q[0]:null;if(c&&!turn&&!up&&!(o.wst||o.wend==T)){// caught half way: finish going back, or turn round and go back
+   const x=c[0].slice(0,-3),base=SEAT_.test(x)&&x!='sit'?'sit':'stand',on=c[1]<c[2],at=on?c[1]+L.t:c[1]-L.t;if(on&&x==k)L.q=[c];else if(on&&x=='sit'&&seat(k))L.q=[c].concat(flowPath(F,L,'sit',k));else{L.q=[on?[c[0],at,0]:c].concat(flowPath(F,L,base,k));if(on)L.t=0}}
+  else if(!turn&&!up&&L.q.some(q=>q[0]=='stand-turn'))L.q=L.q.concat(p);// still turning round: what comes next waits
   else{L.q=p;L.t=0}
   L.goal=k;L.id=null;L.ph=null;let n=0;for(const[c,a,b]of L.q)n+=abs(b-a)/30;L.sp=clamp(n/max(.25,(dur||2)*.6),1,1.7);for(const c of L.q)if(F[c[0]])flowReady(F[c[0]])}
  const put=(n,i)=>{const s=flowGet(F,n);if(!s)return null;const fr=s.mode=='pick'&&/-rest$/.test(n)?i-Math.floor(i):0,ok=L.now==n&&artImg(s.src)&&flowLit(s)||flowReady(s);// hold the last picture for a moment rather than show a stand-in
-  if(!ok){L.late=(L.late||0)+dt;const has=artImg(s.src)&&flowLit(s);if(L.last&&artImg(L.last.s.src)&&flowLit(L.last.s)&&L.late<(has?.3:1.5)){L.hold=1;return L.last}if(!has)return null}else L.late=0;L.hold=0;L.now=n;return L.last={s,i:clamp(Math.floor(i),0,s.frames-1),f:fr,n}};
+  if(!ok){L.late=(L.late||0)+dt;const has=artImg(s.src)&&flowLit(s);if(L.last&&artImg(L.last.s.src)&&flowLit(L.last.s)&&L.late<(has?.3:1.5)){L.hold=1;o.fd=L.last.fd;return L.last}if(!has)return null}else L.late=0;L.hold=0;if(L.df&&L.df!=o.fd&&n!='stand-turn')L.flip=1;L.df=o.fd;L.now=n;return L.last={s,i:clamp(Math.floor(i),0,s.frames-1),f:fr,n,fd:o.fd}};o.fd=L.face;
  if(o.wst){L.q=[];return put('walk-stop',o.wst.t*33.3)}if(k=='walk'&&o.wend==T&&!turn)return put('walk-stop',99);
- o.fd=null;while(L.q.length){const c=L.q[0],[n,a,b]=c,s=flowGet(F,n);o.fd=c[3]?-face:null;L.cur=c;if(!s){L.q.shift();L.t=0;continue}if(n=='walk-go'){const i=(o.wt||0)*32.4;if(i<s.frames&&o.wt!=null)return put(n,i);L.q.shift();continue}
-  if(!L.hold)L.t+=dt*30*L.sp*(b<a?1.2:1)*(n=='stand-turn'?1.15:1)*(s.rate?s.rate/30:1);if(L.t<=abs(b-a)){const q=put(n,a<b?a+L.t:a-L.t);if(q)return q;L.t=1e3}L.t=0;L.q.shift();o.fd=null}
+ while(L.q.length){const c=L.q[0],[n,a,b]=c,s=flowGet(F,n);o.fd=c[3]?-L.face:L.face;L.cur=c;if(!s){L.q.shift();L.t=0;continue}if(n=='walk-go'){const i=(o.wt||0)*32.4;if(i<s.frames&&o.wt!=null)return put(n,i);L.q.shift();continue}
+  if(!L.hold)L.t+=dt*30*L.sp*(b<a?1.2:1)*(n=='stand-turn'?1.15:1)*(s.rate?s.rate/30:1);if(L.t<=abs(b-a)){const q=put(n,a<b?a+L.t:a-L.t);if(q)return q;L.t=1e3}L.t=0;L.q.shift();o.fd=L.face}
  if(k=='walk')return put('walk',(3+max(0,(o.wt||0)-.34)*(o.wf||51.567))%36);
  const s=flowGet(F,k);if(s){if(s.mode=='progress')return put(k,clamp(ph)*s.frames);L.ph=(L.ph||0)+dt*s.rate;return put(k,L.ph%s.frames)}
  const r=flowGet(F,k+'-rest');if(!r)return null;const d=L.id||(L.id={t:0,m:'rest',c:0,w:rnd(2.5,6),b:rnd(1,3)});d.t+=dt;
@@ -429,18 +432,19 @@ function flowStep(o,k,F,dur,ph,left){// which picture of the set F somebody show
  const[a,b,v]=d.k[0];if(a==b){if(d.t>=v){d.t=0;d.k.shift()}return put(k+'-'+d.m,a)}const u=d.t*30*v;if(u>=abs(b-a)){d.t=0;d.k.shift();if(!d.k.length){d.m='rest';d.t=0;return put(k+'-rest',0)}return put(k+'-'+d.m,b)}return put(k+'-'+d.m,a<b?a+u:a-u)}
 function flowAhead(){// what comes next is known, so have it unpacked in time
  const F=flowJim();if(!F||T<(FLOWLOAD.ah||0))return;FLOWLOAD.ah=T+.3;for(const c of[...(Q[0]?[Q[0]]:[]),...(Q[1]?[Q[1]]:[])]){const k=c.walk!=null||c.w!=null?(c.run?'run':'walk'):c.pose||c.p;if(!k)continue;for(const n of k=='walk'?['walk-go','walk','walk-stop']:SEAT_.test(k)||k=='lie'?['sit-in',k+'-in',k+'-rest',k]:[k+'-in',k+'-rest',k])if(F[n])flowReady(F[n])}}
+function flowMore(t){for(const n of Q.slice(0,4)){if(n.walk!=null||n.w!=null)break;const f=n.face||n.f;if(typeof f=='number'&&f!=J.f)break;if(n.pose||n.p)return t+(n.d||2);t+=n.wait||0}return t}// how long he goes on facing this way
 function flowTick(){// true when it has chosen Jimmy's picture
  T0F=T;flowFetch();flowAhead();const F=flowOn()&&flowJim();if(!F){J.fl=J.fv=J.fd=null;return false}const k=J.pose,was=J.fl&&J.fl.now;let r;
- if(J.build!=null){J.fl=null;const n=typeof J.build=='number'?'stand-girth':J.build=='slim'?k+'-slim':'',s=n&&(n!='stand-girth'||k=='stand')&&flowGet(F,n);if(!s)return false;if(s.rate)J.bph=((J.bph||0)+DT*s.rate)%s.frames;r={s,i:s.rate?J.bph:J.build/5*(s.frames-1),f:0,n};r.i=Math.floor(r.i)}
- else r=flowStep(J,k,F,cur&&cur.d,J.p,cur&&cur.d?cur.d-cur.t:null);if(!r)return false;const im=artImg(r.s.src);if(!im)return false;J.av={s:r.s,im,i:r.i,f:r.f,flow:1,base:1,at:r.n};
+ if(J.build!=null){J.fl=J.fd=null;const n=typeof J.build=='number'?'stand-girth':J.build=='slim'?k+'-slim':'',s=n&&(n!='stand-girth'||k=='stand')&&flowGet(F,n);if(!s)return false;if(s.rate)J.bph=((J.bph||0)+DT*s.rate)%s.frames;r={s,i:s.rate?J.bph:J.build/5*(s.frames-1),f:0,n};r.i=Math.floor(r.i)}
+ else r=flowStep(J,k,F,cur&&cur.d,J.p,cur&&cur.d?cur.d-cur.t:null,cur&&cur.d?flowMore(cur.d-cur.t):null);if(!r)return false;const im=artImg(r.s.src);if(!im)return false;J.av={s:r.s,im,i:r.i,f:r.f,flow:1,base:1,at:r.n};
  J.melt=!flowJoin(J,{n:r.n,i:r.i,s:r.s});if(J.fl&&J.fl.flip){J.fl.flip=0;J.melt=true}return true}
 const flowJoin=(o,r)=>{// does this picture follow on from the one before? if not, the two melt into each other
  const l=o.fv;o.fv={n:r.n,i:Math.floor(r.i),s:r.s};if(!l||l.n==r.n)return true;const p=s=>s.replace(/-(in|rest|look|shrug|stop|go|turn|talk|yawn|pat|laugh|sneeze|doze|lie)$/,''),a=l.n,b=r.n,n=l.s.frames-1;if(a=='walk-stop'||b=='walk-stop'||b=='walk-go'||a=='walk-go')return !/-(look|shrug)$/.test(a)||l.i<4;
- if(a=='sit-lie'||b=='sit-lie')return b=='sit-lie'?/^sit/.test(a):b=='sit-rest'||b=='sit-in';if(/-(rest)$/.test(a)&&/-(talk)$/.test(b))return l.i<2||l.i>8;if(/-(look|shrug)$/.test(a)&&l.i>3||/-(talk|turn|yawn|pat|laugh|sneeze|doze)$/.test(a)&&l.i>2&&l.i<n-2)return false;if(l.s.rate&&l.i>1&&l.i<n-1)return false;if(/-in$/.test(a))return p(a)==p(b)&&l.i>n-3||l.i<3||/^sit/.test(b);return p(a)==p(b)||/-in$/.test(b)&&!/^(cast|throw|skim|startled|run|lie|reel)/.test(a)};
+ if(a=='sit-lie'||b=='sit-lie')return b=='sit-lie'?/^sit/.test(a)||l.i<3:/^(sit-rest|sit-in|lie-rest)$/.test(b);if(/-(rest)$/.test(a)&&/-(talk)$/.test(b))return l.i<2||l.i>8;if(/-(look|shrug)$/.test(a)&&l.i>3||/-(talk|turn|yawn|pat|laugh|sneeze|doze)$/.test(a)&&l.i>2&&l.i<n-2)return false;if(l.s.rate&&l.i>1&&l.i<n-1)return false;if(/-in$/.test(a))return p(a)==p(b)&&l.i>n-3||l.i<3||/^sit/.test(b);return p(a)==p(b)||/-in$/.test(b)&&!/^(cast|throw|skim|startled|run|lie|reel)/.test(a)};
 function flowWalk(o,dx,dt,to,end,sp=42){// sets off, keeps an even stride, and slows into the stop so that the feet land where he stands
  const r=abs(dx),q=o.fl&&o.fl.goal=='walk'&&!o.wst&&o.fl.q.findIndex(c=>c[0]=='walk-go');if(q>0){o.f=dx>0?1:-1;o.wg=null;return}// still getting up or putting things down
  if(!o.wst&&o.wg!==to){o.wg=to;o.wt=0;const t=(r-7.1-8.8)/sp,n=t*51.567-15;o.wf=t>.4?(max(0,Math.round(n/36))*36+15)/t:51.567;if(o.wf<42)o.wf=(Math.ceil(n/36)*36+15)/t}
- o.f=dx>0?1:-1;o.wt+=dt;if(!o.wst&&r<=8.8)o.wst={t:0,a:o.x,b:to};
+ o.f=dx>0?1:-1;o.wt+=dt;if(!o.wst&&r<=8.8&&!(o.fl&&o.fl.face&&o.fl.face!=o.f))o.wst={t:0,a:o.x,b:to};
  if(o.wst){const w=o.wst,u=clamp((w.t+=dt)/.42);o.x=w.a+(w.b-w.a)*(1-(1-u)**2);if(u>=1){o.x=w.b;o.wst=null;o.wg=null;o.wend=T;end()}return}
  o.x+=o.f*min(r,sp*dt*clamp(o.wt/.34))}
 function guestFlow(g){if(!flowOn()||g.swim)return null;const F=flowSet(g.look);if(!F){g.fl=null;return null}const k=g.pose||'stand',d=g.fl&&g.fl.id;
@@ -663,18 +667,17 @@ function drawJim(c){
  c.fillStyle=`rgba(70,45,15,${S3()&&!LOOK?0:.26*clamp(1+o.dy/40)})`;c.beginPath();const lf=lie&&!LOOK&&jimmySprite()&&abs(gx-J.f*113)>R-30?-J.f:J.f;c.ellipse(gx-(lie?lf*(LOOK||!jimmySprite()?36:56):0)+SHX*.25,lie&&!LOOK&&jimmySprite()?gy(gx-lf*56)+2:g0+1.5,lie?52:19,3.6,0,0,TAU);c.fill();
  const world=(x,y)=>{const q=c.getTransform().transformPoint(new DOMPoint(x,y));return INV.transformPoint(q)};
  const js=jimmySprite();
- if(js){const sIn=js.flow&&js.at=='sit-in',sw=sIn?ease(clamp((js.i-8)/14)):1,seatS=sIn?(flowJim()['sit-rest']||js.s):js.s;c.save();c.translate(gx,g0+(js.s.bob||js.flow&&J.pose=='hiccup'?o.dy:0));
+ if(js){const sIn=js.flow&&js.at=='sit-in',down=js.flow&&js.at=='sit-lie'?clamp(js.i/(js.s.frames-1)):0,sw=sIn?ease(clamp((js.i-8)/14)):1-down,seatS=sIn?(flowJim()['sit-rest']||js.s):js.s;c.save();c.translate(gx,g0+(js.s.bob||js.flow&&J.pose=='hiccup'?o.dy:0));
   let fj=J.f;
   if(seatS.seat&&(J.pose!='lie'||sIn||js.at=='sit-lie')){// seated sprites: bottom on the sand at the anchor, heels on the sand at the seat point
    const k=(seatS.scale||1),dx=(seatS.seat[0]-seatS.anchor[0])*k,dy=(seatS.seat[1]-seatS.anchor[1])*k,hx=gx+J.f*dx;
-   const gdy=gy(abs(hx)<R?hx:gx)-g0;c.translate(0,2*sw);c.rotate((Math.atan2(gdy,J.f*dx)-Math.atan2(dy,J.f*dx))*sw)}
-  else if(js.at=='lie-rest'||J.pose=='lie'&&!js.flow||js.s.tilt){// lying sprites follow the slope of the sand, rest on the dune, and keep their head on the island
-   const L=(js.s.anchor?js.s.anchor[0]:js.s.w/2)*(js.s.scale||1);if(abs(gx-fj*L)>R-30)fj=-fj;
-   const hx=gx-fj*L,dy=gy(hx)-g0;let bump=0;
-   for(let i=1;i<8;i++){const t=i/8,x=lerp(gx,hx,t),lineY=g0+dy*t;bump=max(bump,lineY-gy(x))}
-   c.translate(0,4.5-bump*.5);c.rotate(-fj*Math.atan2(dy,L));
-   if(lie&&S3()&&!LOOK){const k=js.s.scale||1,an=js.s.anchor||[js.s.w/2,js.s.h],rx=js.s.w*k*.47;c.save();c.translate(fj*(js.s.w/2-an[0])*k,(js.s.h-an[1])*k-11);c.scale(rx,5);const g=c.createRadialGradient(0,0,.2,0,0,1);g.addColorStop(0,'rgba(58,34,14,.5)');g.addColorStop(.7,'rgba(58,34,14,.3)');g.addColorStop(1,'rgba(58,34,14,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,1,0,TAU);c.fill();c.restore()}}// soft contact shadow under him
-  if(js.flow&&js.at=='sit-lie'){const u=clamp(js.i/(js.s.frames-1)),q=ease(u);c.translate(-fj*(seatS.seat?(seatS.seat[0]-seatS.anchor[0])*(seatS.scale||1):0)*q,0)}
+   const gdy=gy(abs(hx)<R?hx:gx)-g0;c.translate(0,2*sw);c.rotate(J.f*(Math.atan2(gdy,dx)-Math.atan2(dy,dx))*sw)}
+  if(down||js.at=='lie-rest'||J.pose=='lie'&&!js.flow||js.s.tilt){// lying sprites follow the slope of the sand, rest on the dune, and keep their head on the island
+   const ls=down&&flowJim()['lie-rest']||js.s,lw=down||1,L=(ls.anchor?ls.anchor[0]:ls.w/2)*(ls.scale||1);if(!js.flow&&abs(gx-fj*L)>R-30)fj=-fj;
+   const hx=gx-fj*L,fx=gx+fj*LIEK,y0=gy(hx)-g0,y1=gy(abs(fx)<R?fx:gx)-g0,dy=y0-y1,mid=y1+dy*LIEK/(L+LIEK);let bump=0;
+   for(let i=1;i<8;i++){const t=i/8;bump=max(bump,g0+y1+dy*t-gy(lerp(fx,hx,t)))}
+   c.translate(0,(mid+4.5-bump*.5)*lw);c.rotate(-fj*Math.atan2(dy,L+LIEK)*lw);
+   if((lie||down)&&S3()&&!LOOK){const k=ls.scale||1,an=ls.anchor||[ls.w/2,ls.h],rx=ls.w*k*.47;c.save();c.globalAlpha*=lw;c.translate(fj*(ls.w/2-an[0])*k,(ls.h-an[1])*k-11);c.scale(rx,5);const g=c.createRadialGradient(0,0,.2,0,0,1);g.addColorStop(0,'rgba(58,34,14,.5)');g.addColorStop(.7,'rgba(58,34,14,.3)');g.addColorStop(1,'rgba(58,34,14,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,1,0,TAU);c.fill();c.restore()}}// soft contact shadow under him
   c.scale(fj,1);if(J.fat)c.scale(1+J.fat*.3,1);if(J.build!=null&&!J.av&&J.build!='jab')c.scale(J.build=='slim'?.82:J.build=='round'?1.28:1.22-J.build*.08,1);if(!js.flow&&(js.base||(js.s.frames|0)<=1)&&J.pose!='lie')c.scale(1,1+sin(T*1.9)*.012);// breathing on held poses
   if(seatS.seat&&(J.pose!='lie'||sIn||js.at=='sit-lie')&&(sIn?js.i>24:js.at!='sit-lie'||js.i<3)){c.fillStyle='#1c1510';c.beginPath();c.moveTo(-2,-3);c.lineTo(8,-3);c.quadraticCurveTo(8.6,.2,6,.5);c.lineTo(-2,.5);c.fill()}// the shade under the hem of his shorts
   J.sf=fj;if(js.s.blink){J.bl=(J.bl==null?3:J.bl)-DT;if(J.bl<-.14)J.bl=2.2+Math.random()*4.5-(Math.random()<.2?2.1:0)}// blink now and then, sometimes twice
@@ -1024,7 +1027,7 @@ bottle(){return[{walk:-30},{pose:'sit',face:1,d:.6},{pose:'write',d:3.2,hold:'pa
  {pose:'crouch',d:.7,end(){P.bottle=null;J.hold='paper'}},
  {pose:'read',d:2.6,start:say('"Dear anyone..." Oh.',2.6)},{pose:'facepalm',d:2}]},
 nap(){return[{walk:-30},{pose:'sit',face:1,d:.8},
- {pose:'lie',d:10,start(){J.zzz=true},f(p){if(p>.2&&!crab.mission){crab.mission=true;crab.tx=J.x+12;crab.sp=40}}},
+ {pose:'lie',d:10,start(){J.zzz=true},f(p){if(p>.2&&!crab.mission){crab.mission=true;crab.tx=J.x+J.f*(LIEK+12);crab.sp=40}}},
  {pose:'lie',d:.7,start(){crab.pinch=T}},
  {pose:'startled',d:.8,start(){J.zzz=false;say('YOW!',1.5)();crab.flee=true;crab.tx=235;crab.sp=75}},
  {pose:'fist',d:2.2,start:say('PINCH!!')},{pose:'scratch',d:1.4}]},
@@ -1752,7 +1755,7 @@ const PACK_URL='https://raw.githubusercontent.com/TonyHarvey/jimmy-castaway/main
 let PACKGAGS=[];
 const KEYS=new Set('w run p d f s sd h ht v a b id stay arc arcs sc txt big beam fish tether front nobob ease vm vx vs fx crab sign sand tally fl wait dir snd hush'.split(' '));
 function loadPack(j){try{if(!j)return;
- if(Array.isArray(j.gags))PACKGAGS=j.gags.filter(g=>g&&typeof g.id=='string'&&Array.isArray(g.steps)).slice(0,80).map(g=>({id:'pack:'+g.id,r:RARITY[g.r]?g.r:'u',when:['day','night','dusk','eve','any','dayeve'].includes(g.when)?g.when:'any',w:clamp(+g.w||1.5,.1,5),steps:g.steps.slice(0,40).map(st=>{const o={};for(const k in st)if(KEYS.has(k))o[k]=st[k];if(o.v&&!VIS[o.v])delete o.v;for(const k of['p','s','h','ht','txt','sign','sand','fx','snd'])if(o[k]!=null&&typeof o[k]!='string')delete o[k];if(o.s)o.s=o.s.slice(0,60);return o})}));
+ if(Array.isArray(j.gags))PACKGAGS=j.gags.filter(g=>g&&typeof g.id=='string'&&Array.isArray(g.steps)).slice(0,80).map(g=>({id:'pack:'+g.id,r:RARITY[g.r]?g.r:'u',when:['day','night','dusk','eve','any','dayeve'].includes(g.when)?g.when:'any',w:clamp(+g.w||1.5,.1,5),steps:g.steps.slice(0,40).map(st=>{const o={};for(const k in st)if(KEYS.has(k))o[k]=st[k];if(o.v&&!VIS[o.v])delete o.v;for(const k of['p','s','h','ht','txt','sign','sand','fx','snd'])if(o[k]!=null&&typeof o[k]!='string'&&!(k=='h'&&!o[k]))delete o[k];if(o.s)o.s=o.s.slice(0,60);return o})}));
  if(Array.isArray(j.headlines)){const h=j.headlines.filter(x=>typeof x=='string').map(x=>x.slice(0,90).toUpperCase());if(h.length)HEADLINES.splice(0,HEADLINES.length,...h,...HEADLINES)}
 }catch(e){}}
 try{const c=localStorage.getItem('jimmyPack');if(c)loadPack(JSON.parse(c))}catch(e){}
@@ -1795,14 +1798,15 @@ function gagSteps(G){
 }
 // Nobody stands, sits or sleeps on the campfire. Lying down takes up the length of his body, sitting takes up his legs.
 const clearOf=(x,a,b)=>x<=a||x>=b?x:x-a<b-x?a:b;
+const LIEK=34.3;// from his hips to his heels when he lies down
 function safeSpot(x,pose,f){// nearest place to do this pose, and which way round
- if(pose=='lie'){let best=null;for(const[g,a,b]of[[1,-114,FIRE-24],[1,FIRE+142,R-6],[-1,6-R,FIRE-142],[-1,FIRE+24,R-148]]){const q=clamp(x,a,b),c=abs(q-x)+(g==f?0:6);if(!best||c<best[2])best=[q,g,c]}return best}
+ if(pose=='lie'){let best=null;for(const[g,a,b]of[[1,-114,FIRE-24],[1,FIRE+142,R-6],[-1,6-R,FIRE-142],[-1,FIRE+24,R-148]]){const q=clamp(x,a-g*LIEK,b-g*LIEK),c=abs(q-x)+(g==f?0:SEAT_.test(J.pose)||J.pose=='lie'?60:6);if(!best||c<best[2])best=[q,g,c]}return best}
  const seat=/^(sit|uke|read|write|slump|fish|cast|reel|drink|yoga|carve)$/.test(pose)&&spr(pose,'poses')&&spr(pose,'poses').s.seat;return[clearOf(x,FIRE-(seat&&f>0?56:32),FIRE+(seat&&f<0?56:32)),f]}
 function runStep(dt){
  for(let guard=0;!cur&&guard<30;guard++){if(!Q.length)Q=pick();cur=Q.shift();cur.t=0;
   if(cur.w!=null)cur.walk=cur.w;if(cur.p)cur.pose=cur.p;
-  if(cur.walk!=null)cur.walk=clearOf(cur.walk,FIRE-32,FIRE+32);
-  else if(cur.pose){const q=safeSpot(J.x,cur.pose,(typeof cur.f=='number'?cur.f:cur.face)||J.f),k=abs(q[0]-J.x);if(k>1&&k<90){Q.unshift(cur);cur={walk:q[0],t:0};}else if(cur.pose=='lie'){if(typeof cur.f=='number')cur.f=q[1];else cur.face=q[1]}}if(typeof cur.f=='number'){cur.face=cur.f;delete cur.f}if('h'in cur)cur.hold=cur.h||null;
+  if(cur.walk!=null){cur.walk=clearOf(cur.walk,FIRE-32,FIRE+32);const n=Q[0],p=n&&(n.pose||n.p);if(p){const l=p=='lie'||SEAT_.test(p)&&Q[1]&&(Q[1].pose||Q[1].p)=='lie',q=safeSpot(cur.walk,l?'lie':p,n.f||n.face||(cur.walk<J.x?-1:1))[0];if(abs(q-cur.walk)<90)cur.walk=q}}// stops where there is room for what comes next
+  else if(cur.pose){const lie=cur.pose=='lie'||SEAT_.test(cur.pose)&&Q[0]&&(Q[0].pose||Q[0].p)=='lie',q=safeSpot(J.x,lie?'lie':cur.pose,(typeof cur.f=='number'?cur.f:cur.face)||J.f),k=abs(q[0]-J.x);if(k>1&&k<90){Q.unshift(cur);cur={walk:q[0],t:0};}else if(lie){if(typeof cur.f=='number')cur.f=q[1];else cur.face=q[1]}}if(typeof cur.f=='number'){cur.face=cur.f;delete cur.f}if('h'in cur)cur.hold=cur.h||null;
   if('hold'in cur)J.hold=cur.hold;if(cur.ht)J.ht=String(cur.ht);if(cur.face)J.f=cur.face;cur.start&&cur.start();
   if(cur.s&&!cur.vs)say(String(cur.s),cur.sd||clamp((cur.d||2.5)-.2,1.8,4))();
   if(cur.s&&!cur.vs)punch();if(cur.v)spawnV(cur);if(cur.v&&BIGV.test(cur.v))shot(.93,min(9,(cur.d||8)*.6),0,-60);if(cur.vm){const v=P.vis.find(x=>x.id==cur.vm);if(v){v.a=[v.x,v.y];v.b=cur.b||v.b;v.d=cur.d||4;v.t=0;v.dir=v.b[0]<v.a[0]?-1:1;v.sea=v.b[1]>-60&&v.b[1]<40&&!v.nobob}}
@@ -1815,7 +1819,7 @@ function runStep(dt){
   if(cur.walk==null&&!cur.pose){const c=cur;cur=null;c.end&&c.end()}}
  if(!cur)return;
  cur.t+=dt;J.t+=dt;
- if(cur.walk!=null){const dx=cur.walk-J.x,sp=cur.run?100:42;J.pose=cur.run?'run':'walk';if(abs(dx)<1&&!J.wst){J.x=cur.walk;J.wg=null;done()}else if(!cur.run&&J.build==null&&J.av&&J.av.flow&&(J.wst||J.wg===cur.walk||abs(dx)>34))flowWalk(J,dx,dt,cur.walk,done);else{J.wst=null;J.wt=9;J.f=dx>0?1:-1;J.x+=J.f*min(abs(dx),sp*dt)}}
+ if(cur.walk!=null){const dx=cur.walk-J.x,sp=cur.run?100:42;J.pose=cur.run?'run':'walk';if(abs(dx)<1&&!J.wst){J.x=cur.walk;J.wg=null;done()}else if(!cur.run&&J.build==null&&J.av&&J.av.flow&&(J.wst||J.wg===cur.walk||J.wk===cur||abs(dx)>(dx*J.f<0?3:18)))J.wk=cur,flowWalk(J,dx,dt,cur.walk,done);else{J.wst=null;J.wt=9;J.f=dx>0?1:-1;J.x+=J.f*min(abs(dx),sp*dt)}}
  else{const p=min(1,cur.t/cur.d);J.pose=cur.pose;J.p=p;cur.f&&cur.f(p,cur.t,dt);if(cur.t>=cur.d)done()}
 }
 function done(){const c=cur;cur=null;c.end&&c.end()}

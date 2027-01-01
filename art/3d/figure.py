@@ -57,7 +57,7 @@ class Figure:
         fl='hand' in o; hw=o.get('hand',1.); ss=lambda v,a,b:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))      # a flowing set: every switch below becomes a gradual change
         s.tmp=[]; SK,PINK,LIGHT=jm.SK,jm.PINK,jm.LIGHT; skb=s.look.get('shirt') is None; F=FACE.get(name,{}); kind=HANDS.get(name,'relax'); rot2=o.get('rot') or 0
         if name in STANCE and not o.get('hx'): hx=.020; o=dict(o,hx=hx,roll=o.get('roll',0.)-1.8)
-        lean=o['lean']; RL=rot((0,1,0),o.get('roll',0.))@rot((1,0,0),np.degrees(lean)); sitting=o['hip']>-15
+        lean=o['lean']; RL=rot((0,1,0),o.get('roll',0.))@rot((1,0,0),np.degrees(lean)); sitting=o['hip']>-15; lay=o.get('lay',0.)      # 0 sitting up, 1 flat on his back exactly as in the pose lie
         U=lambda x,y,z: RL@V(x,y,z-.50); RE=RL
         # ---- legs first: they decide where the ground is
         legs=[]
@@ -72,10 +72,10 @@ class Figure:
             if name=='fist' and q<0: a,b=a+.45*hw,b+.30*hw       # keep the raised fist clear of his face
             rest=abs(a)<.22 and abs(b)<.35                  # hanging arms: a little bend, a little away from the body, never quite alike
             rw=(1-ss(abs(a),.18,.55))*(1-ss(abs(b),.30,.80)) if fl else float(rest); a,b=a-rw*(.05+.05*(q>0)),b+rw*(.20+.10*(q>0))
-            reach=max(0,np.sin(a)); up2=max(0,-np.cos(a)); o1=q*(.20+.16*reach-.05*up2+(.22*ss(-a,.12,.42) if fl else .22 if a<-.3 else 0)+.05*rw)
+            reach=max(0,np.sin(a)); up2=max(0,-np.cos(a)); o1=q*(.20+.16*reach-.05*up2+(.22*ss(-a,.12,.42)*(1-lay) if fl else .22 if a<-.3 else 0)+.05*rw)
             inn=-.42*max(0,np.sin(b)) if abs(np.sin(b))>.5 and name not in('wave','jacks','startled','yoga','stretch','point','lie') else .06
             if fl:      # the way the forearm crosses the body: the hanging arm's and the pose's, blended by hw
-                hip_=ss(-a,.12,.42)*ss(b,.1,.5); in_=lambda free:(lambda w:(.06*(1-w)-.42*max(0,np.sin(b))*w)*(1-hip_)-.55*hip_)(0. if free else ss(abs(np.sin(b)),.30,.70)); mine=-.75 if name=='cross' else -.62 if name in('facepalm','phone','scratch') and q<0 else in_(name in('wave','jacks','startled','yoga','stretch','point','lie')); inn=in_(False)*(1-hw)+mine*hw
+                hip_=ss(-a,.12,.42)*ss(b,.1,.5); in_=lambda free:(lambda w:(.06*(1-w)-.42*max(0,np.sin(b))*w)*(1-hip_)-.55*hip_)(0. if free else ss(abs(np.sin(b)),.30,.70)); mine=-.75 if name=='cross' else -.62 if name in('facepalm','phone','scratch') and q<0 else in_(name in('wave','jacks','startled','yoga','stretch','point','lie')); inn=(in_(False)*(1-hw)+mine*hw)*(1-lay)+.06*lay
             if name=='cross' and not fl: inn=-.75
             if a<-.3 and b>.3 and not fl: inn=-.55      # hand on hip
             if name in('facepalm','phone','scratch') and q<0 and not fl: inn=-.62
@@ -90,7 +90,7 @@ class Figure:
             if name in('lookout',): inner=V(0,0,-1)
             if name in('wave','jacks','startled') : inner=V(-q*.2,-1,0)
             if name in('facepalm','scratch') and q<0: inner=V(.3,.9,-.2)
-            if fl: inner=in0*(1-hw)+inner*hw+V(0,-.02,0)
+            if fl: inner=in0*(1-hw)+inner*hw+V(0,-.02*(1-lay),0)
             k2=kind if (q<0 or name in('wave','startled','jacks','stretch','yoga','clap','shake','crouch','dizzy','fish','reel','cast','sweep','read','scope','carve','dance','juggle')) else 'relax'
             hp=hand(S,wr,fb,inner,k2,SK,hw=hw if fl else 1.)
             if q<0: s.pts['hand']=hp; s.pts['hdir']=fb
@@ -121,11 +121,11 @@ class Figure:
                 x=g.normal(0,.045); z=.955+g.normal(0,.035); y=-.148+abs(x)*.12-(.97-z)*.12; j=g.normal(0,1,2)
                 CH.append(([U(x,y+.012,z),U(x+.012*j[0],y-.016,z-.004),U(x+.02*j[0],y-.012,z-.026)],[.0055,.0055,.003]))
             s.add(jm.strands('chesthair',s.M['bodyhair'],jm.grow(CH,5,np.random.default_rng(6),8,.004,.3),.0007))
-        s.clothes(name)
+        s.lay=lay; s.clothes(name)
         s.root.rotation_mode='XYZ'
         head=U(0,-.045,1.315)
         s.h.location=head; s.pts['head']=head
-        nod=np.degrees(lean*.55+o['head']*.8); s.h.rotation_mode='XYZ'; hy=-30 if name!='lie' else -58
+        nod=np.degrees(lean*.55+o['head']*.8); s.h.rotation_mode='XYZ'; hy=-30-28*lay if name!='lie' else -58
         if name in('facepalm',): nod+=12*hw
         s.h.rotation_euler=np.radians((3+nod+o.get('nod',0),3+o.get('roll',0)*.4,hy+o.get('turn',0))); s.sway(o.get('sway',0.))
         L=(o['lid'] if o.get('lid') is not None else F.get('lid',.05)) if lid is None else lid; s.tmp+=jm.eyes(s.M,s.h,o.get('look') or F.get('look',(10,4)),L)
@@ -196,7 +196,7 @@ class Figure:
                 return d
             tight=bool(lk.get('vest')); G['top']=cloth.Garment(s.body,A,top,off=.016 if tight else .021,ease=(.01,.03) if tight else (.07,.17),gap=lambda v:.0045+.024*np.clip((.165-v[:,2])/.02,0,1)*(np.abs(v[:,0])<.30),pin=lambda v:np.where(np.abs(v[:,0])<.15,np.clip((v[:,2]+.5-1.075-.34*v[:,1])/.03,0,1),0)*.8)
     def clothes(s,name):
-        lk=s.look; grav=V(0,1,-.05) if name=='lie' else V(0,0,-1)
+        lk=s.look; y=np.pi/2*getattr(s,'lay',0.); grav=V(0,1,-.05) if name=='lie' else V(0,np.sin(y),-np.cos(y)-.05*np.sin(y))
         if not hasattr(s,'G'): s.tailor()
         A,at=s.between(s.K); g=s.G['bottoms']; x=g.drape(at,grav); c=lin(lk.get('shorts','#b9935a')); n=len(x); C=np.tile(c,(n,1))
         o=s.add(g.mesh(x,'shorts',s.M['fabric' if lk else 'cloth'],C)); s.cx={'bottoms':x}
