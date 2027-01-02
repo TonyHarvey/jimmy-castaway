@@ -144,11 +144,11 @@ function fetchLit(){// have the pictures for this light ready before anybody nee
 const SHK=['shy','shz','shd','she','shn','shm','shfa','shfb'];
 function everyone(fn){const j=jimmySprite(1),F=J.av&&J.av.flow&&flowJim();if(F&&J.o){for(const[s,i,a]of flowShade(F,{s:J.av.s,i:J.av.i,n:J.av.at}))fn(s,J.x+J.o.dx,J.sf||J.f,i,i/s.frames,a)}else if(j&&J.o)fn(j.s,J.x+J.o.dx,J.sf||J.f,J.t,J.p);for(const g of GUESTS){const G_=g.fr&&flowSet(g.look);if(G_&&!g.swim){for(const[s,i,a]of flowShade(G_,g.fr))fn(s,g.x,g.sf||g.f||1,i,i/s.frames,a);continue}const q=!g.swim&&guestSprite(g);if(q)fn(q.s,g.x,g.f||1,g.t,clamp(g.t/(g.d||2)))}}
 function fireShades(c){everyone((s,x,f,t,p,al=1)=>litShade(c,s,x,f,t,p,(FIRE-x)*f>0?'fa':'fb',clamp(1.3-abs(x-FIRE)/260)*.95*al))}
-function litSpr(c,s,i,cols,fw,fh,a,k,day){// this picture as the light of the moment would show it (the plain one is the day's); false when it has none
- if(!LT)return false;const L=s.lit||{},pic=w=>w=='y'?day:L[w]&&artImg(L[w]),base=pic(LT.a);if(!base||!s.lit&&(LT.a!='y'||LT.b))return false;
+function litSpr(c,s,i,cols,fw,fh,a,k,day,via=x=>x){// this picture as the light of the moment would show it (the plain one is the day's); false when it has none
+ if(!LT)return false;const L=s.lit||{},pic=w=>via(w=='y'?day:L[w]&&artImg(L[w])),base=pic(LT.a);if(!base||!s.lit&&(LT.a!='y'||LT.b))return false;
  const g0=c.globalAlpha,put=(im,al)=>{if(im&&al>.004){c.globalAlpha=g0*al;c.drawImage(im,(i%cols)*fw,Math.floor(i/cols)*fh,fw,fh,-a[0]*k,-a[1]*k,fw*k,fh*k)}};
  put(base,1);if(LT.b)put(pic(LT.b),LT.t);
- if(LT.night>.02)put(day,.20*LT.night*(1-LT.f));// a little fill, so that faces under the cap still read by moonlight
+ if(LT.night>.02)put(via(day),.20*LT.night*(1-LT.f));// a little fill, so that faces under the cap still read by moonlight
  if(LT.f>.01&&L.fa){const q=INV.multiply(c.getTransform()),x=q.e,d=abs(x-FIRE);put(pic((FIRE-x)*(q.a<0?-1:1)>0?'fa':'fb'),LT.f*.88*clamp(1.45-d/190))}c.globalAlpha=g0;return true}
 function bloom(c,N){// the soft spill of light a lens gives anything very bright
  const w=max(2,cv.width>>2),h=max(2,cv.height>>2);if(bc1.width!=w||bc1.height!=h){bc1.width=w;bc1.height=h;bc2.width=w>>2;bc2.height=h>>2}
@@ -338,10 +338,10 @@ function spr(k,g){const s=ART&&ART[g]&&ART[g][k];if(!s)return null;const im=artI
 function frameOf(s,n,t,p){if(s.mode=='pick')return min(n-1,t|0);let i=s.mode=='progress'?min(n-1,Math.floor(clamp(p||0)*n)):Math.floor(t*(s.fps||8));return s.mode=='once'?min(n-1,i):((i%n)+n)%n}
 function drawSpr(c,s,im,t,p,blink,mix_){const n=max(1,s.frames|0||1),fw=s.w||im.naturalWidth/n,fh=s.h||im.naturalHeight,cols=max(1,Math.floor(im.naturalWidth/fw)),i0=frameOf(s,n,t,p),i=blink?n:i0;
  const a=s.anchor||[fw/2,fh],k=s.scale||1,sm=c.imageSmoothingEnabled;{const m=c.getTransform(),e=Math.hypot(m.a,m.b)*k;c.imageSmoothingEnabled=S3()||e<1;if(c.imageSmoothingEnabled)c.imageSmoothingQuality='high'}
- const done=litSpr(c,s,i,cols,fw,fh,a,k,im);if(!done){if(LT&&LITART&&LT.a!='y'&&!LT.t)c.filter=LT.a=='n'?'brightness(.42) saturate(.8)':'brightness(.62) sepia(.25)';c.drawImage(im,(i%cols)*fw,Math.floor(i/cols)*fh,fw,fh,-a[0]*k,-a[1]*k,fw*k,fh*k);c.filter='none'}live(c,s,i,cols,fw,fh,a,k,im);if(mix_>.03&&!blink){const j=(i+1)%10,g0=c.globalAlpha;c.globalAlpha=g0*mix_;litSpr(c,s,j,cols,fw,fh,a,k,im)||c.drawImage(im,(j%cols)*fw,Math.floor(j/cols)*fh,fw,fh,-a[0]*k,-a[1]*k,fw*k,fh*k);c.globalAlpha=g0}c.imageSmoothingEnabled=sm;
+ const gl=mix_>.03&&!blink&&glide(s,i,mix_,cols,fw,fh),done=gl?litSpr(c,s,0,1,fw,fh,a,k,im,gl):litSpr(c,s,i,cols,fw,fh,a,k,im);if(!done&&gl)c.drawImage(gl(im),-a[0]*k,-a[1]*k,fw*k,fh*k);else if(!done){if(LT&&LITART&&LT.a!='y'&&!LT.t)c.filter=LT.a=='n'?'brightness(.42) saturate(.8)':'brightness(.62) sepia(.25)';c.drawImage(im,(i%cols)*fw,Math.floor(i/cols)*fh,fw,fh,-a[0]*k,-a[1]*k,fw*k,fh*k);c.filter='none'}live(c,s,i,cols,fw,fh,a,k,im,gl);if(mix_>.03&&!blink&&!gl){const j=(i+1)%10,g0=c.globalAlpha;c.globalAlpha=g0*mix_;litSpr(c,s,j,cols,fw,fh,a,k,im)||c.drawImage(im,(j%cols)*fw,Math.floor(j/cols)*fh,fw,fh,-a[0]*k,-a[1]*k,fw*k,fh*k);c.globalAlpha=g0}c.imageSmoothingEnabled=sm;
  if(KEYPASS&&!done){const q=s.key,qi=q&&artImg(q.src);if(qi){const n2=max(1,Math.floor(qi.naturalWidth/q.w)),z=q.scale;KQ.setTransform(c.getTransform());KQ.globalAlpha=c.globalAlpha;KQ.drawImage(qi,(i0%n2)*q.w,Math.floor(i0/n2)*q.h,q.w,q.h,-q.anchor[0]*z,-q.anchor[1]*z,q.w*z,q.h*z)}}// the same picture lit from behind only, kept apart for light3
- return{i:i0,k,a}}
-function sprPt(s,key,r){let q=s[key];if(!Array.isArray(q))return null;if(typeof q[0]!='number')q=q[r.i%q.length];if(!q)return null;return[(q[0]-r.a[0])*r.k,(q[1]-r.a[1])*r.k]}
+ return{i:i0,k,a,f:blink?0:mix_}}
+function sprPt(s,key,r){let q=s[key];if(!Array.isArray(q))return null;if(typeof q[0]!='number'){const p=q[r.i%q.length],n=r.f>.03&&q[(r.i+1)%10];q=p&&n?[lerp(p[0],n[0],r.f),lerp(p[1],n[1],r.f)]:p}if(!q)return null;return[(q[0]-r.a[0])*r.k,(q[1]-r.a[1])*r.k]}
 /* ---------- acting ----------
    Extra pictures, loaded after everything else: how he gets into a pose (<pose>-in), small business while he holds it (<pose>-act: 0-2 weight on
    the other hip, 3-5 a look at the viewer, 6 a blink; visitors also have 7-8 a nod and 9-10 a shrug) and breathing in his sleep (lie-br). */
@@ -368,7 +368,7 @@ async function filmOpen(e){const b=Uint8Array.from(atob(e.u.slice(e.u.indexOf(',
  const d=new VideoDecoder({output:f=>{try{const g=filmGL(W,H);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,f);g.drawArrays(g.TRIANGLES,0,3);c.drawImage(g.canvas,0,g.canvas.height-H,w,h,i%cols*w,Math.floor(i/cols)*h,w,h);i++}catch(x){err=x}f.close()},error:x=>{err=x}});
  d.configure({...FILM.cfg,codedWidth:W,codedHeight:H2});ch.forEach((data,k)=>d.decode(new EncodedVideoChunk({type:k?'delta':'key',timestamp:k*33333,data})));await d.flush();d.close();if(err||i<N)throw err||new Error('film '+i+'/'+N);
  cv.naturalWidth=cv.width;cv.naturalHeight=cv.height;cv.film=1;cv.complete=true;e.cv=cv;e.ok=1;e.px=cv.width*cv.height;FILM.px+=e.px;if(FILM.px>FILM.max){const t=performance.now(),l=[...FILM.m.values()].filter(q=>q.ok&&t-q.t>2500).sort((a,b)=>a.t-b.t);while(FILM.px>FILM.max*.85&&l.length)filmDrop(l.shift().u)}}
-function filmDrop(u){const e=FILM.m.get(u);if(!e||!e.ok)return;FILM.px-=e.px;e.cv.width=e.cv.height=0;FILM.m.delete(u)}
+function filmDrop(u){const e=FILM.m.get(u);if(!e||!e.ok)return;FILM.px-=e.px;glideDrop(e.cv);e.cv.width=e.cv.height=0;FILM.m.delete(u)}
 function filmGL(W,H){let g=FILM.gl;if(!g||g.isContextLost()){const cv=document.createElement('canvas');cv.width=512;cv.height=700;g=cv.getContext('webgl',{premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:true});if(!g){FILM.bad=true;throw new Error('no webgl')}
   const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);return o},p=g.createProgram();g.attachShader(p,sh(g.VERTEX_SHADER,'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}'));
   g.attachShader(p,sh(g.FRAGMENT_SHADER,'precision highp float;varying vec2 v;uniform sampler2D D;void main(){float a=texture2D(D,vec2(v.x,.5+v.y*.5)).g;a=clamp((a-.012)*1.02,0.,1.);gl_FragColor=vec4(min(texture2D(D,vec2(v.x,v.y*.5)).rgb,vec3(a)),a);}'));g.linkProgram(p);g.useProgram(p);
@@ -376,7 +376,7 @@ function filmGL(W,H){let g=FILM.gl;if(!g||g.isContextLost()){const cv=document.c
  if(g.canvas.width<W||g.canvas.height<H){g.canvas.width=max(g.canvas.width,W);g.canvas.height=max(g.canvas.height,H)}g.viewport(0,0,W,H);return g}
 /* ---------- flowing movement ----------
    Everybody's movements in many small steps (assets/flow-<who>.js, their other lights in lit-<light>-f<who>.js): <pose>-in from standing or sitting,
-   <pose>-rest breathing (10 pictures that melt into each other, then the blink), <pose>-look a look at the viewer, <pose>-shrug (visitors), and every pose
+   <pose>-rest breathing (10 pictures with a glide from each to the next, then the blink), <pose>-look a look at the viewer, <pose>-shrug (visitors), and every pose
    that keeps moving under its own name. Loaded for whoever is on the island, never on the light setting. Until they are there, the plain poses are used. */
 const FLOWLOAD={},SEAT_=/^(sit|drink|write|uke)$/,RODS=/^(fish|cast|reel)$/;
 const flowSet=who=>ART&&ART.flow&&ART.flow[who];
@@ -452,6 +452,33 @@ function guestFlow(g){if(!flowOn()||g.swim)return null;const F=flowSet(g.look);i
  const r=flowStep(g,k,F,g.d||2,clamp(g.t/(g.d||2)));if(!r)return null;const im=artImg(r.s.src);if(!im)return null;const l=g.fv,q={s:r.s,im,i:r.i,f:r.f,n:r.n};if(!flowJoin(g,q)&&l&&!PRE)g.mlt={s:l.s,i:l.i,a:1};else if(g.mlt&&(g.mlt.a-=DT/.12)<=0)g.mlt=null;return q}
 function flowShade(F,r){// the shadow pictures that go with a picture: a movement in passing borrows those of the poses at either end
  if(r.s.shy)return[[r.s,r.i,1]];const m=/^(.+)-(in|look|shrug|turn|talk|yawn|pat|laugh|sneeze|doze|lie)$/.exec(r.n||'');if(!m)return[];const rest=n=>F[n+'-rest']||F[n]||F['stand-rest'],b=rest(m[1]);if(m[2]=='lie'){const u=clamp(r.i/(r.s.frames-1));return[[b,0,1-u],...(F['lie-rest']?[[F['lie-rest'],0,u]]:[])].filter(q=>q[0]&&q[2]>.02)}if(m[2]!='in')return b?[[b,0,1]]:[];const a=rest(m[1]=='sit'?'stand':SEAT_.test(m[1])?'sit':'stand'),u=ease(clamp(r.i/(r.s.frames-1)));return[[a,0,1-u],[b,0,u]].filter(q=>q[0]&&q[2]>.02)}
+/* ---------- gliding ----------
+   Somebody holding a pose breathes in ten pictures. Showing two of them at once would blur him, so every part of one picture is moved to where it is
+   in the next instead: assets/glide.js (made by art/3d/glide.py) says where things go. Without it the two pictures melt into each other. */
+const GLD={gl:null,bad:false};
+function glideStart(){if(GLD.gl||GLD.bad)return GLD.gl;const cv=document.createElement('canvas');cv.width=512;cv.height=700;const g=cv.getContext('webgl',{premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:true});if(!g){GLD.bad=true;return null}
+ const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);return o},p=g.createProgram();g.attachShader(p,sh(g.VERTEX_SHADER,'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}'));
+ g.attachShader(p,sh(g.FRAGMENT_SHADER,`precision highp float;varying vec2 v;uniform sampler2D P,F;uniform vec4 A,B;uniform vec2 Z,N;uniform float u;
+ vec4 one(vec2 q,vec4 R){return texture2D(P,(R.xy+clamp(q,vec2(.5),R.zw-.5))/Z);}
+ vec4 pic(vec2 q,vec4 R){// sharp sampling (a cubic, a little crisper than Catmull-Rom)
+  if(q.x<0.||q.y<0.||q.x>R.z||q.y>R.w)return vec4(0.);vec2 c=floor(q-.5)+.5,f=q-c,w0=f*(-.75+f*(1.5-.75*f)),w1=1.+f*f*(-2.25+1.25*f),w2=f*(.75+f*(1.5-1.25*f)),w3=f*f*(-.75+.75*f),m=w1+w2,a=c-1.,b=c+w2/m,d=c+2.;
+  vec4 o=(one(vec2(a.x,a.y),R)*w0.x+one(vec2(b.x,a.y),R)*m.x+one(vec2(d.x,a.y),R)*w3.x)*w0.y+(one(vec2(a.x,b.y),R)*w0.x+one(b,R)*m.x+one(vec2(d.x,b.y),R)*w3.x)*m.y+(one(vec2(a.x,d.y),R)*w0.x+one(vec2(b.x,d.y),R)*m.x+one(d,R)*w3.x)*w3.y;
+  o.a=clamp(o.a,0.,1.);return vec4(clamp(o.rgb,vec3(0.),vec3(o.a)),o.a);}
+ void main(){vec4 m=(texture2D(F,v)*255.-128.)/12./N.xyxy;float t=smoothstep(.42,.58,u);vec4 o=vec4(0.);if(t<1.)o+=pic((v-u*m.xy)*A.zw,A)*(1.-t);if(t>0.)o+=pic((v-(1.-u)*m.zw)*B.zw,B)*t;gl_FragColor=o;}`));
+ g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS)){console.warn('glide',g.getProgramInfoLog(p));GLD.bad=true;return null}g.useProgram(p);
+ g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);const a=g.getAttribLocation(p,'a');g.enableVertexAttribArray(a);g.vertexAttribPointer(a,2,g.FLOAT,false,0,0);
+ GLD.u=Object.fromEntries(['P','F','A','B','Z','N','u'].map(k=>[k,g.getUniformLocation(p,k)]));g.uniform1i(GLD.u.P,0);g.uniform1i(GLD.u.F,1);GLD.ft=glideTex(g,1);GLD.max=g.getParameter(g.MAX_TEXTURE_SIZE);cv.addEventListener('webglcontextlost',()=>{GLD.gl=null;GLD.bad=true});return GLD.gl=g}
+function glideTex(g,n){const t=g.createTexture();g.activeTexture(g.TEXTURE0+n);g.bindTexture(g.TEXTURE_2D,t);for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);return t}
+function glideDrop(im){if(im&&im.gt&&GLD.gl)GLD.gl.deleteTexture(im.gt);if(im)im.gt=im.go=null}
+function glideData(s){if(s.gd!==undefined)return s.gd;const all=window.JIMMY_GLIDE;if(!all){if(!GLD.asked){GLD.asked=1;script('glide.js',()=>{},()=>{})}return null}
+ for(const w in ART.flow||{})for(const n in ART.flow[w])if(ART.flow[w][n]===s){const q=all[w]&&all[w][n];return s.gd=q?{w:q.w,h:q.h,n:q.n,d:Uint8Array.from(atob(q.d),c=>c.charCodeAt(0))}:null}return null}
+function glide(s,i,f,cols,fw,fh){// a maker of in-between pictures: give it a sheet, get the picture f of the way from i to the next; null when it can't
+ const d=glideData(s);if(!d||i>=d.n)return null;const g=glideStart();if(!g)return null;const q=Math.round(f*12)/12,j=(i+1)%10,id=i+'/'+q;
+ const via=(im,w=fw,h=fh)=>{if(!im)return im;let o=im.go;if(o&&o.id==id)return o;if(im.width>GLD.max||im.height>GLD.max)return im;const n=w==fw?cols:max(1,Math.floor(im.naturalWidth/w)),cv=g.canvas,W=Math.ceil(w),H=Math.ceil(h);
+  g.activeTexture(g.TEXTURE0);if(!im.gt){im.gt=glideTex(g,0);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,im)}else g.bindTexture(g.TEXTURE_2D,im.gt);
+  g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,GLD.ft);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);const z=d.w*d.h*4;g.texImage2D(g.TEXTURE_2D,0,g.RGBA,d.w,d.h,0,g.RGBA,g.UNSIGNED_BYTE,d.d.subarray(i*z,(i+1)*z));
+  if(cv.width<W||cv.height<H){cv.width=max(cv.width,W);cv.height=max(cv.height,H)}g.viewport(0,cv.height-H,W,H);const at=k=>[(k%n)*w,Math.floor(k/n)*h,w,h];g.uniform4f(GLD.u.A,...at(i));g.uniform4f(GLD.u.B,...at(j));g.uniform2f(GLD.u.Z,im.width,im.height);g.uniform2f(GLD.u.N,fw,fh);g.uniform1f(GLD.u.u,q);g.drawArrays(g.TRIANGLES,0,3);
+  if(!o){o=im.go=document.createElement('canvas');o.width=W;o.height=H;o.naturalWidth=W;o.naturalHeight=H;o.c=o.getContext('2d')}o.c.globalCompositeOperation='copy';o.c.drawImage(cv,0,0,W,H,0,0,W,H);o.id=id;return o};via.id=id;return via}
 /* ---------- live light ----------
    Lightning, fireworks and the flicker of the fire fall on each person from where they really are. Every person has a second picture
    that says which way each bit of them faces; the graphics card turns that into light. Without it, nothing changes. */
@@ -472,14 +499,14 @@ function llStart(){if(LL.gl||LL.bad)return LL.gl;const cv=LL.cv=document.createE
  g.useProgram(p);const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);const a=g.getAttribLocation(p,'a');g.enableVertexAttribArray(a);g.vertexAttribPointer(a,2,g.FLOAT,false,0,0);
  LL.u=Object.fromEntries(['D','M','box','flip','H','l','c'].map(k=>[k,g.getUniformLocation(p,k)]));g.uniform1i(LL.u.D,0);g.uniform1i(LL.u.M,1);
  LL.tx=[];LL.t=[0,1].map(()=>document.createElement('canvas'));LL.q=LL.t.map(c=>c.getContext('2d'));cv.addEventListener('webglcontextlost',e=>{e.preventDefault();LL.gl=null;LL.bad=true});return LL.gl=g}
-function llPics(g,s,i,day,nm,cols,fw,fh,w,h){// the picture and its facing map as textures; the last few are kept, so a still scene costs next to nothing
- const id=i+'|'+w+'|'+h;let e=LL.tx.find(q=>q.s===s&&q.id==id);if(!e){e=LL.tx.length<10?{t:[0,1].map(()=>{const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);return t})}:LL.tx.reduce((a,b)=>a.u<b.u?a:b);if(!LL.tx.includes(e))LL.tx.push(e);e.s=s;e.id=id;
-  const z=s.nz||1,nw=fw*z,nh=fh*z,nc=z==1?cols:max(1,Math.floor(nm.naturalWidth/nw));for(const[j,im,x,y,a,b]of[[0,day,(i%cols)*fw,Math.floor(i/cols)*fh,fw,fh],[1,nm,(i%nc)*nw,Math.floor(i/nc)*nh,nw,nh]]){const t=LL.t[j],q=LL.q[j];t.width=w;t.height=h;q.imageSmoothingQuality='high';q.drawImage(im,x,y,a,b,0,0,w,h);g.activeTexture(g.TEXTURE0+j);g.bindTexture(g.TEXTURE_2D,e.t[j]);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,t)}}
+function llPics(g,s,i,day,nm,cols,fw,fh,w,h,via){// the picture and its facing map as textures; the last few are kept, so a still scene costs next to nothing
+ const id=(via?via.id:i)+'|'+w+'|'+h;let e=LL.tx.find(q=>q.s===s&&q.id==id);if(!e){e=LL.tx.length<10?{t:[0,1].map(()=>{const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);return t})}:LL.tx.reduce((a,b)=>a.u<b.u?a:b);if(!LL.tx.includes(e))LL.tx.push(e);e.s=s;e.id=id;
+  const z=s.nz||1,nw=fw*z,nh=fh*z,nc=z==1?cols:max(1,Math.floor(nm.naturalWidth/nw));for(const[j,im,x,y,a,b]of via?[[0,via(day),0,0,fw,fh],[1,via(nm,nw,nh),0,0,nw,nh]]:[[0,day,(i%cols)*fw,Math.floor(i/cols)*fh,fw,fh],[1,nm,(i%nc)*nw,Math.floor(i/nc)*nh,nw,nh]]){const t=LL.t[j],q=LL.q[j];t.width=w;t.height=h;q.imageSmoothingQuality='high';q.drawImage(im,x,y,a,b,0,0,w,h);g.activeTexture(g.TEXTURE0+j);g.bindTexture(g.TEXTURE_2D,e.t[j]);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,t)}}
  e.u=T;for(const j of[0,1]){g.activeTexture(g.TEXTURE0+j);g.bindTexture(g.TEXTURE_2D,e.t[j])}}
-function live(c,s,i,cols,fw,fh,a,k,day){const ls=LL.ls;if(!ls.length)return;const nm=s.lit&&s.lit.m&&artImg(s.lit.m),g=nm&&llStart();
+function live(c,s,i,cols,fw,fh,a,k,day,via){const ls=LL.ls;if(!ls.length)return;const nm=s.lit&&s.lit.m&&artImg(s.lit.m),g=nm&&llStart();
  if(!g){let q=0;for(const l of ls)if(!l.near)q=max(q,l.b?l.b*.3:LL.e*.5);if(q>.01){c.save();c.globalCompositeOperation='lighter';c.globalAlpha*=q;c.drawImage(day,(i%cols)*fw,Math.floor(i/cols)*fh,fw,fh,-a[0]*k,-a[1]*k,fw*k,fh*k);c.restore()}return}
  const m=c.getTransform(),z=min(1,(LL.max||900)/(fh*Math.hypot(m.a,m.b)*k))*Math.hypot(m.a,m.b)*k,w=min(1400,Math.ceil(fw*z)),h=min(1400,Math.ceil(fh*z)),x0=-a[0]*k,y0=-a[1]*k,cv=LL.cv;if(w<4||h<4)return;
- if(cv.width<w||cv.height<h){cv.width=max(cv.width,w);cv.height=max(cv.height,h)}g.viewport(0,cv.height-h,w,h);llPics(g,s,i,day,nm,cols,fw,fh,w,h);
+ if(cv.width<w||cv.height<h){cv.width=max(cv.width,w);cv.height=max(cv.height,h)}g.viewport(0,cv.height-h,w,h);llPics(g,s,i,day,nm,cols,fw,fh,w,h,via);
  const A=m.transformPoint(new DOMPoint(x0,y0)),B=m.transformPoint(new DOMPoint(x0+fw*k,y0+fh*k)),L=new Float32Array(16),C=new Float32Array(16);ls.slice(0,4).forEach((l,j)=>{L.set([l.x,l.y,l.z,l.near||0],j*4);C.set([...l.c,l.amb],j*4)});
  g.uniform4f(LL.u.box,min(A.x,B.x),min(A.y,B.y),abs(B.x-A.x),abs(B.y-A.y));g.uniform1f(LL.u.flip,m.a<0?-1:1);g.uniform1f(LL.u.H,H*D);g.uniform4fv(LL.u.l,L);g.uniform4fv(LL.u.c,C);
  g.disable(g.BLEND);g.scissor(0,cv.height-h,w,h);g.enable(g.SCISSOR_TEST);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);g.drawArrays(g.TRIANGLES,0,3);
